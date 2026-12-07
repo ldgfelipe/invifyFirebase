@@ -7,6 +7,7 @@
 // marcado como 'demo' y por categoría. Devuelve el id para seguimiento.
 // ============================================================================
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { callAi, getAiSettings, isAnyProviderReady } from "@/lib/ai/config";
 import {
@@ -139,7 +140,9 @@ export async function POST(req: NextRequest) {
   const mock = buildMockTemplate({ language, answers, imageSource: settings.imageSource });
   const builderConfig = aiResult?.builderConfig ?? mock.builderConfig;
   const template = {
-    id: mock.id,
+    // ID aleatorio, no derivado de los nombres ni de la hora: la vista previa
+    // se abre por enlace y no debe poder adivinarse probando nombres/fechas.
+    id: `demo-${randomUUID()}`,
     name: typeof aiResult?.name === "string" && aiResult.name.trim() ? aiResult.name : mock.name,
     category: mock.category,
     thumbnailUrl:
@@ -153,6 +156,7 @@ export async function POST(req: NextRequest) {
   };
 
   const docData = {
+    id: template.id,
     uid: uid ?? null,
     language,
     isDemo: true,

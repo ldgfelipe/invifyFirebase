@@ -66,6 +66,11 @@ export function SiteFooterView({ pages }: { pages: FooterPage[] }) {
                 </Link>
               </li>
               <li>
+                <Link href="/templates/xv" className="hover:text-gold-300">
+                  XV años
+                </Link>
+              </li>
+              <li>
                 <Link href="/templates/babyshower" className="hover:text-gold-300">
                   Baby Shower
                 </Link>
@@ -107,6 +112,11 @@ export function SiteFooterView({ pages }: { pages: FooterPage[] }) {
               <li>
                 <Link href="/aviso-privacidad" className="hover:text-gold-300">
                   Aviso de privacidad
+                </Link>
+              </li>
+              <li>
+                <Link href="/terminos" className="hover:text-gold-300">
+                  Términos y condiciones
                 </Link>
               </li>
               <li>

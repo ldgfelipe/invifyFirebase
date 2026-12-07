@@ -33,7 +33,7 @@ export interface UserProfile {
 import type { LoaderAnimationSetting } from "@/lib/loaderAnimations";
 
 export type { LoaderAnimationSetting, LoaderAnimationId } from "@/lib/loaderAnimations";
-export type TemplateCategory = "boda" | "cumpleanos" | "babyshower" | "bautizo" | "corporativo";
+export type TemplateCategory = "boda" | "cumpleanos" | "xv" | "babyshower" | "bautizo" | "corporativo";
 
 export interface Template {
   id: string;
@@ -594,11 +594,11 @@ export const DEFAULT_BANNER: PromoBanner = {
   pages: "both",
   title: "Crea tu invitación con IA",
   title_en: "Create your invitation with AI",
-  text: "Describe tu evento y el asistente arma el diseño por ti.",
-  text_en: "Describe your event and the assistant builds the design for you.",
-  cta: "Probar el asistente",
-  cta_en: "Try the assistant",
-  link: "/templates",
+  text: "Responde 4 preguntas y mira tu vista previa gratis antes de pagar.",
+  text_en: "Answer 4 questions and see your free preview before paying.",
+  cta: "Crear mi vista previa",
+  cta_en: "Create my preview",
+  link: "/?ai=1",
   badge: "Nuevo",
   badge_en: "New",
   variant: "gold",

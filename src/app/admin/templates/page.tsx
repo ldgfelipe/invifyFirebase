@@ -24,6 +24,7 @@ import { resolveTemplateThumb } from "@/lib/catalogImages";
 const CATEGORIES: TemplateCategory[] = [
   "boda",
   "cumpleanos",
+  "xv",
   "babyshower",
   "bautizo",
   "corporativo",

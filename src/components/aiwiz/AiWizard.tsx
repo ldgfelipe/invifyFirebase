@@ -3,7 +3,8 @@
 // ============================================================================
 // WIZARD IA - Formulario de 4 pasos para crear una invitación con IA.
 // Paso 1: El evento | Paso 2: La atmósfera | Paso 3: Funciones | Paso 4: Estilo
-// Al finalizar envía /api/ai/generate-template y redirige a /pricing.
+// Al finalizar envía /api/ai/generate-template y muestra la vista previa
+// gratis antes de pedir el pago.
 // ============================================================================
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -95,15 +96,27 @@ export function AiWizard({
         const data = await res.json().catch(() => ({}));
         throw new Error(data?.error || t.aiwiz.error);
       }
-      // Flujo de cierre: el usuario paga en /pricing la plantilla IA generada
-      // (que vive en /demoTemplates). Se pasa el templateId para que el checkout
-      // y el procesado de la compra enlacen Y clonen exactamente esa plantilla.
+      // Primero la vista previa, después el pago. Antes se mandaba directo a
+      // /pricing y la persona pagaba sin haber visto su diseño, aunque la
+      // landing prometía "Vista previa" como paso 3. La demo vive en
+      // /demoTemplates y su barra enlaza a /pricing?template=<id>, así el
+      // checkout sigue clonando exactamente esta plantilla.
       const data = await res.json().catch(() => ({}));
       const demoId =
         typeof data?.id === "string"
           ? data.id
           : (data?.template?.id as string | undefined);
-      router.push(demoId ? `/pricing?template=${encodeURIComponent(demoId)}` : "/pricing");
+      const w = window as any;
+      w.dataLayer?.push({
+        event: "ai_preview_generated",
+        category: answers.category,
+        templateId: demoId ?? null,
+      });
+      router.push(
+        demoId
+          ? `/templates/demo/${encodeURIComponent(demoId)}?ai=1`
+          : "/templates"
+      );
     } catch (err: any) {
       setError(err?.message || t.aiwiz.error);
       setBusy(false);

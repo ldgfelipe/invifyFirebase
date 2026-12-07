@@ -19,6 +19,7 @@ import type { Template, TemplateCategory, BuilderConfig, InvitationModule } from
 export const CATEGORIES: { id: TemplateCategory; label: string; labelEn: string }[] = [
   { id: "boda", label: "Bodas", labelEn: "Weddings" },
   { id: "cumpleanos", label: "Cumpleaños", labelEn: "Birthdays" },
+  { id: "xv", label: "XV años", labelEn: "Quinceañera" },
   { id: "babyshower", label: "Baby Shower", labelEn: "Baby Showers" },
   { id: "bautizo", label: "Bautizos", labelEn: "Baptisms" },
   { id: "corporativo", label: "Corporativo", labelEn: "Corporate" },

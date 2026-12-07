@@ -12,7 +12,18 @@ export const revalidate = 300;
 
 export default async function HomePage() {
   const templates = await getActiveTemplates();
-  const featured = templates.slice(0, 6);
+  // Destacados variados: una plantilla por categoría primero. Antes se tomaban
+  // las 6 más recientes y, por el orden de siembra, la home enseñaba solo
+  // corporativo, que no es lo que busca la mayoría de visitantes.
+  const featured = [
+    ...CATEGORIES.flatMap((c) => {
+      const first = templates.find((t) => t.category === c.id);
+      return first ? [first] : [];
+    }),
+    ...templates,
+  ]
+    .filter((t, i, arr) => arr.findIndex((x) => x.id === t.id) === i)
+    .slice(0, 6);
   const settings = await getSiteSettings();
 
   // Foto de muestra para la sección del asistente de IA. Antes ese hueco era un

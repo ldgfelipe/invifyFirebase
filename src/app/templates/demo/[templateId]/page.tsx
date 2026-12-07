@@ -1,21 +1,43 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getTemplateById } from "@/lib/catalog";
+import { getTemplateAdmin } from "@/lib/firestore";
 import { InvitationRenderer } from "@/components/invitation/InvitationRenderer";
 import { DemoBar } from "@/components/catalog/DemoBar";
 import { resolveTemplateOgImage } from "@/lib/catalogImages";
 import { invitationUrl } from "@/lib/seo";
+import type { Template } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+/**
+ * Una demo puede ser una plantilla del catálogo (/templates, pública) o una
+ * invitación generada por el asistente IA (/demoTemplates, enlace privado).
+ * La segunda se lee con Admin SDK en el servidor: las reglas de Firestore no
+ * la exponen al cliente y el ID aleatorio actúa como llave del enlace.
+ */
+async function resolveDemo(
+  templateId: string
+): Promise<{ template: Template; isAiDemo: boolean } | null> {
+  const catalogTemplate = await getTemplateById(templateId);
+  if (catalogTemplate) return { template: catalogTemplate, isAiDemo: false };
+
+  if (!templateId.startsWith("demo-")) return null;
+  const aiTemplate = await getTemplateAdmin(templateId).catch(() => null);
+  if (!aiTemplate?.builderConfig) return null;
+  // Las demos anteriores no guardaban el campo id dentro del documento.
+  return { template: { ...aiTemplate, id: templateId }, isAiDemo: true };
+}
 
 export async function generateMetadata({
   params,
 }: {
   params: { templateId: string };
 }): Promise<Metadata> {
-  const template = await getTemplateById(params.templateId);
-  if (!template) return { title: "Demo no disponible | Invify" };
+  const resolved = await resolveDemo(params.templateId);
+  if (!resolved) return { title: "Demo no disponible | Invify" };
+  const { template, isAiDemo } = resolved;
 
   const description = `Vista previa de la plantilla ${template.name} de Invify. Puedes personalizarla con tu información antes de publicarla.`;
   const url = invitationUrl(`/templates/demo/${template.id}`);
@@ -24,7 +46,10 @@ export async function generateMetadata({
   return {
     title: `Demo: ${template.name} | Invify`,
     description,
-    alternates: { canonical: url },
+    // La vista previa personalizada lleva nombres y fecha del cliente:
+    // se comparte por enlace, pero no se indexa.
+    robots: isAiDemo ? { index: false, follow: false } : undefined,
+    alternates: isAiDemo ? undefined : { canonical: url },
     openGraph: {
       title: `${template.name} · Plantilla de Invify`,
       description,
@@ -41,14 +66,19 @@ export default async function TemplateDemoPage({
 }: {
   params: { templateId: string };
 }) {
-  const template = await getTemplateById(params.templateId);
-  if (!template) notFound();
+  const resolved = await resolveDemo(params.templateId);
+  if (!resolved) notFound();
+  const { template, isAiDemo } = resolved;
 
   return (
     <div>
       <InvitationRenderer config={template.builderConfig} invitationId="demo" demo />
 
-      <DemoBar templateId={template.id} templateName={template.name} />
+      <DemoBar
+        templateId={template.id}
+        templateName={template.name}
+        isAiDemo={isAiDemo}
+      />
     </div>
   );
 }
