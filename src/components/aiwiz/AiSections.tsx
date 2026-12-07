@@ -13,7 +13,7 @@
 // ============================================================================
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AiCta } from "./AiCta";
 import { AIPromo } from "./AIPromo";
 import { AiWizard } from "./AiWizard";
@@ -26,6 +26,12 @@ export function AiSections({
   previewName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // Enlaces de campaña/banner (/?ai=1) abren el asistente directamente.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("ai") === "1") {
+      setOpen(true);
+    }
+  }, []);
   const abrir = () => setOpen(true);
   const cerrar = () => setOpen(false);
 

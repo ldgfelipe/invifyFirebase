@@ -26,6 +26,39 @@ const PROVIDERS: Array<{ id: PaymentProvider; label: string; desc: string }> = [
   { id: "mercadopago", label: "💚 Mercado Pago", desc: "Tarjetas, OXXO, SPEI" },
 ];
 
+// Los planes viven en Firestore y alguno quedó con features en inglés.
+// Se traducen las conocidas para que la página en español no mezcle idiomas.
+const FEATURE_ES: Record<string, string> = {
+  "1 active invitation": "1 invitación activa",
+  "Custom /i/slug URL": "URL personalizada /i/tu-evento",
+  "Support for 1 theme": "1 tema a elegir",
+  "5 active invitations": "5 invitaciones activas",
+  "Unlimited invitations": "Invitaciones ilimitadas",
+  "Full theme catalog": "Todo el catálogo de temas",
+  "Priority support": "Soporte prioritario",
+};
+
+function planFeatures(plan: Plan, locale: string): string[] {
+  const base = (plan.features ?? []).map((f) =>
+    locale === "es" ? FEATURE_ES[f] ?? f : f
+  );
+  // Lo que el plan realmente desbloquea según su entitlement explícito.
+  // Premium incluía RSVP/quiz/música y estadísticas, pero su lista pública
+  // no lo decía y parecía ofrecer menos que Pro.
+  const ent = plan.entitlement?.features;
+  if (ent?.rsvp && ent?.quiz && ent?.audio) {
+    const label = locale === "en" ? "RSVP + Quiz + Music" : "RSVP + Quiz + Música";
+    if (!base.some((f) => f.toLowerCase().includes("rsvp"))) base.push(label);
+  }
+  if (ent?.stats) {
+    const label = locale === "en" ? "View statistics" : "Estadísticas de vistas";
+    if (!base.some((f) => f.toLowerCase().includes("estad") || f.toLowerCase().includes("statistic"))) {
+      base.push(label);
+    }
+  }
+  return base;
+}
+
 function getStripePromise(publishableKey?: string) {
   const key = publishableKey || process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
   return key ? loadStripe(key) : null;
@@ -178,7 +211,9 @@ export function PricingFlow({
     plan ? getPlanDisplayPrice(plan, locale) : null;
 
   function getIntervalLabel(plan: Plan) {
-    if (!plan.interval || plan.interval === "one_time") return "";
+    if (!plan.interval || plan.interval === "one_time") {
+      return locale === "en" ? "one-time payment" : "pago único";
+    }
     const label =
       plan.interval === "month"
         ? locale === "en" ? "month" : "mes"
@@ -187,10 +222,19 @@ export function PricingFlow({
           : plan.interval === "week"
             ? locale === "en" ? "week" : "semana"
             : plan.interval;
-    return `/${label}`;
+    return locale === "en" ? `per ${label}` : `al ${label}`;
   }
 
   function selectPlan(plan: Plan) {
+    const w = window as any;
+    w.dataLayer?.push({
+      event: "select_plan",
+      planId: plan.id,
+      planName: plan.name,
+      templateId: templateId ?? null,
+      value: (displayFor(plan)?.cents ?? 0) / 100,
+      currency: (displayFor(plan)?.currency ?? "mxn").toUpperCase(),
+    });
     // El pago exige sesión, pero pedirla aquí y no al entrar: cualquiera puede
     // ver los precios antes de decidir registrarse.
     if (!user) {
@@ -313,8 +357,12 @@ export function PricingFlow({
           <h1 className="section-title text-center">Elige tu plan</h1>
           <p className="text-center text-ink/60 mb-10">
             {templateId
-              ? "Completa tu pago para personalizar tu invitación."
-              : "Selecciona un plan para empezar."}
+              ? locale === "en"
+                ? "You already saw your preview. Choose a plan to activate and customize it."
+                : "Ya viste tu vista previa. Elige un plan para activarla y personalizarla."
+              : locale === "en"
+                ? "Select a plan to get started."
+                : "Selecciona un plan para empezar."}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -335,13 +383,16 @@ export function PricingFlow({
               {locale === "en" && plan.name_en ? plan.name_en : plan.name}
             </h2>
                 <p className="text-3xl font-serif text-gold-500 my-4">
-                  {displayFor(plan)?.label}
-                  {plan.interval && plan.interval !== "one_time" && (
-                    <span className="text-sm text-ink/60 ml-1">{getIntervalLabel(plan)}</span>
-                  )}
+                  {displayFor(plan)?.label}{" "}
+                  <span className="text-base text-ink/60">
+                    {(displayFor(plan)?.currency ?? "mxn").toUpperCase()}
+                  </span>
+                  <span className="block text-sm text-ink/60 mt-1">
+                    {getIntervalLabel(plan)}
+                  </span>
                 </p>
                 <ul className="space-y-2 text-sm text-ink/70 flex-1">
-                  {plan.features.map((f) => (
+                  {planFeatures(plan, locale).map((f) => (
                     <li key={f} className="flex gap-2">
                       <span className="text-gold-500">✓</span>
                       {f}
@@ -363,6 +414,24 @@ export function PricingFlow({
               {locale === "en" ? "No plans available." : "No hay planes disponibles."}
             </p>
           )}
+
+          <p className="text-center text-xs text-ink/50 mt-8 leading-relaxed">
+            {locale === "en" ? (
+              <>
+                Secure payment by card, PayPal or Mercado Pago. Prices in the
+                currency shown on each plan. See our{" "}
+                <a href="/terminos" className="underline">terms</a> and{" "}
+                <a href="/aviso-privacidad" className="underline">privacy notice</a>.
+              </>
+            ) : (
+              <>
+                Pago seguro con tarjeta, PayPal o Mercado Pago. Precios en la
+                moneda indicada en cada plan. Consulta los{" "}
+                <a href="/terminos" className="underline">términos</a> y el{" "}
+                <a href="/aviso-privacidad" className="underline">aviso de privacidad</a>.
+              </>
+            )}
+          </p>
 
           {busyPlan === "__verify__" && (
             <p className="text-center text-ink/60 py-6" role="status" aria-live="polite">

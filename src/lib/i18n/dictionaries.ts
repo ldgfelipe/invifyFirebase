@@ -47,12 +47,12 @@ export const dictionaries = {
         "Responde 4 preguntas sobre tu evento y la IA crea el diseño por ti. Tú solo personalizas lo que quieras.",
       modalTitle: "Crea tu invitación con IA",
       modalSubtitle:
-        "Cuéntanos sobre tu evento y en segundos tendrás tu diseño listo para personalizar.",
+        "Responde 4 preguntas y mira tu vista previa gratis antes de pagar.",
       stepLabel: "Paso",
       of: "de",
       back: "Atrás",
       next: "Siguiente",
-      generate: "Generar mi invitación",
+      generate: "Ver mi vista previa gratis",
       generating: "Creando tu invitación…",
       cancel: "Cancelar",
       error:
@@ -151,12 +151,12 @@ export const dictionaries = {
         "Answer 4 questions about your event and AI designs it for you. You just customize what you want.",
       modalTitle: "Create your invitation with AI",
       modalSubtitle:
-        "Tell us about your event and in seconds you'll have your design ready to customize.",
+        "Answer 4 questions and see your free preview before paying.",
       stepLabel: "Step",
       of: "of",
       back: "Back",
       next: "Next",
-      generate: "Generate my invitation",
+      generate: "See my free preview",
       generating: "Creating your invitation…",
       cancel: "Cancel",
       error:

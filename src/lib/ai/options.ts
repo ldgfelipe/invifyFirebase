@@ -14,7 +14,7 @@ export interface CategoryOption {
 export const CATEGORY_OPTIONS: CategoryOption[] = [
   { id: "boda", category: "boda", key: "boda" },
   { id: "cumpleanos", category: "cumpleanos", key: "cumpleanos" },
-  { id: "xv", category: "cumpleanos", key: "xv" },
+  { id: "xv", category: "xv", key: "xv" },
   { id: "babyshower", category: "babyshower", key: "babyshower" },
   { id: "bautizo", category: "bautizo", key: "bautizo" },
   { id: "corporativo", category: "corporativo", key: "corporativo" },

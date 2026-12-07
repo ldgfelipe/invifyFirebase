@@ -31,7 +31,7 @@ export function HomeCatalog({
       {/* CATEGORÍAS */}
       <section className="py-14 px-6 max-w-5xl mx-auto">
         <h2 className="section-title text-center">{t.catalog.exploreByCategory}</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-8">
           {categories.map((c) => (
             <Link
               key={c.id}
