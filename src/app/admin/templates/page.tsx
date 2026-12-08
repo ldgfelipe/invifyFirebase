@@ -66,6 +66,9 @@ export default function AdminTemplates() {
   const [filterCat, setFilterCat] = useState<TemplateCategory | "all">("all");
   const [filterStatus, setFilterStatus] = useState<"all" | "active" | "inactive">("all");
   const [sortBy, setSortBy] = useState<"recent" | "name" | "category">("recent");
+  const [seedingXv, setSeedingXv] = useState(false);
+  const [seedMsg, setSeedMsg] = useState<string | null>(null);
+  const [seedErr, setSeedErr] = useState<string | null>(null);
 
   async function load() {
     const snap = await getDocs(query(collection(db, "templates"), orderBy("createdAt", "desc")));
@@ -130,6 +133,37 @@ export default function AdminTemplates() {
     startNew();
   }
 
+  // Siembra las 3 plantillas iniciales de XV años en /templates (idempotente:
+  // el endpoint omite las que ya existen, así que es seguro pulsarlo otra vez).
+  async function seedXv() {
+    if (!user) return;
+    if (!confirm("¿Sembrar las 3 plantillas iniciales de XV años? Las que ya existan no se sobrescriben.")) return;
+    setSeedingXv(true);
+    setSeedMsg(null);
+    setSeedErr(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/seed-xv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "No se pudieron sembrar las plantillas XV");
+      const created: string[] = data.created ?? [];
+      const skipped: string[] = data.skipped ?? [];
+      setSeedMsg(
+        `Plantillas XV: ${created.length} creadas${created.length ? ` (${created.join(", ")})` : ""}` +
+          ` · ${skipped.length} omitidas por ya existir${skipped.length ? ` (${skipped.join(", ")})` : ""}.`
+      );
+      await load();
+    } catch (e: any) {
+      setSeedErr(e.message ?? "No se pudieron sembrar las plantillas XV");
+    } finally {
+      setSeedingXv(false);
+    }
+  }
+
   async function remove(t: Template) {
     if (!confirm(`¿Eliminar la plantilla "${t.name}"?`)) return;
     await deleteDoc(doc(db, "templates", t.id));
@@ -170,10 +204,17 @@ export default function AdminTemplates() {
           <h1 className="section-title">Plantillas</h1>
           <p className="text-sm text-ink/50">{items.length} totales · {filtered.length} filtradas · {CATEGORIES.map((c) => `${catLabel(c)}:${counts[c] ?? 0}`).join(" · ")}</p>
         </div>
-        <button onClick={startNew} className="btn-primary">
-          Nueva plantilla
-        </button>
+        <div className="flex gap-2">
+          <button onClick={seedXv} disabled={seedingXv} className="btn-outline">
+            {seedingXv ? "Sembrando…" : "Sembrar plantillas XV (3)"}
+          </button>
+          <button onClick={startNew} className="btn-primary">
+            Nueva plantilla
+          </button>
+        </div>
       </div>
+      {seedMsg && <p className="text-gold-500 text-sm mb-4">{seedMsg}</p>}
+      {seedErr && <p className="text-red-600 text-sm mb-4">{seedErr}</p>}
 
       {/* Barra búsqueda y filtros */}
       <div className="card p-4 mb-6 space-y-3">
