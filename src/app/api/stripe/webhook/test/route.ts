@@ -2,6 +2,13 @@
 // API /api/stripe/webhook/test - Endpoint de diagnóstico para procesar
 // manualmente un orderId (simula payment_intent.succeeded).
 // Útil para probar sin configurar webhook en Stripe Dashboard.
+//
+// SEGURIDAD: simular un pago NO es confirmar un pago. Solo se permite sobre
+// órdenes en modo "test" (donde el webhook no llega a localhost) o a un
+// admin. Una orden "live" pendiente solo se marca pagada por el webhook del
+// proveedor o por /api/payments/verify contra el proveedor; si este endpoint
+// aceptara órdenes live, cualquier cliente podría crear una orden en el
+// checkout, no pagar, y otorgarse el plan/invitación desde su panel.
 // ============================================================================
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb, adminAuth } from "@/lib/firebase/admin";
@@ -39,9 +46,26 @@ export async function POST(req: NextRequest) {
     }
     const order = orderSnap.data() as any;
 
-    // Verifica ownership
-    if (order.uid !== uid) {
+    // Verifica ownership (un admin puede procesar órdenes ajenas de prueba)
+    let esAdmin = false;
+    if (order.uid !== uid || order.mode !== "test") {
+      const userSnap = await adminDb.collection("users").doc(uid).get();
+      esAdmin = userSnap.exists && userSnap.data()?.role === "admin";
+    }
+    if (order.uid !== uid && !esAdmin) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+    }
+
+    // Órdenes live: nunca por simulación. La confirmación real llega por el
+    // webhook del proveedor o verificando el pago contra el proveedor.
+    if (order.mode !== "test" && !esAdmin) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta orden es de producción: se confirma automáticamente cuando el proveedor registra el pago. Si ya pagaste y no se refleja, contacta a soporte.",
+        },
+        { status: 403 }
+      );
     }
 
     if (order.status === "paid") {
@@ -54,7 +78,7 @@ export async function POST(req: NextRequest) {
     if (!templateId) {
       await processPaymentSuccess({
         orderId,
-        uid,
+        uid: order.uid,
         templateId: null,
         provider: "stripe",
       });
@@ -71,7 +95,7 @@ export async function POST(req: NextRequest) {
       const demoSnap = await adminDb
         .collection("demoTemplates")
         .where("id", "==", templateId)
-        .where("uid", "==", uid)
+        .where("uid", "==", order.uid)
         .limit(1)
         .get();
       if (!demoSnap.empty) tplSnap = demoSnap.docs[0];
@@ -91,7 +115,7 @@ export async function POST(req: NextRequest) {
     });
 
     const invitationId = await cloneTemplateToInvitation({
-      ownerUid: uid,
+      ownerUid: order.uid,
       templateId,
       slug,
       planId: "",

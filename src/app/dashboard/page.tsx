@@ -304,13 +304,17 @@ export default function MyInvitationsPage() {
                   <p className="text-xs text-ink/50">Monto: ${(ord.amount || 0) / 100} · Plantilla: {ord.templateId || "—"}</p>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  <button
-                    onClick={() => procesarOrderPendiente(ord.id)}
-                    disabled={processingOrder === ord.id}
-                    className="btn-primary text-sm px-4 py-2 whitespace-nowrap"
-                  >
-                    {processingOrder === ord.id ? "Procesando…" : "Procesar pago"}
-                  </button>
+                  {/* Solo órdenes de prueba: una orden live se confirma por el
+                      webhook/verificación del proveedor, nunca desde el panel. */}
+                  {ord.mode === "test" && (
+                    <button
+                      onClick={() => procesarOrderPendiente(ord.id)}
+                      disabled={processingOrder === ord.id}
+                      className="btn-primary text-sm px-4 py-2 whitespace-nowrap"
+                    >
+                      {processingOrder === ord.id ? "Procesando…" : "Procesar pago (prueba)"}
+                    </button>
+                  )}
                   <button
                     onClick={() => cancelarOrderPendiente(ord.id)}
                     disabled={deletingOrder === ord.id}
@@ -323,7 +327,7 @@ export default function MyInvitationsPage() {
             ))}
           </div>
           <p className="text-xs text-amber-700 mt-3">
-            <strong>Procesar pago:</strong> fuerza la creación de la invitación si ya pagaste en Stripe.<br />
+            Tu pago se confirma automáticamente cuando el proveedor lo registra; no necesitas hacer nada más.<br />
             <strong>Cancelar pedido:</strong> elimina el pedido pendiente (no se cobra nada).
           </p>
         </div>
