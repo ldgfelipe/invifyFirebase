@@ -33,12 +33,23 @@ export function EditorCanvas({ config, selectedId, device }: EditorCanvasProps) 
       className="h-full w-full"
       caption={
         device === "mobile"
-          ? "390 × 844 px · como lo ve el invitado en su móvil"
-          : "1280 × 800 px"
+          ? "390 × 844 px · como lo ve el invitado · RSVP y quiz en modo demo"
+          : "1280 × 800 px · RSVP y quiz en modo demo"
       }
     >
       <DeviceScrollArea>
-        <div className="pointer-events-none select-none">
+        {/*
+          Interactiva a propósito: el renderer va en modo demo, así que el
+          dueño puede probar RSVP y quiz tal como los verá el invitado sin
+          guardar nada real. Antes llevaba pointer-events-none y no había
+          forma de comprobar esos formularios antes de publicar. Los enlaces
+          (mapa, mesa de regalos) sí se frenan para no salir del editor.
+        */}
+        <div
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("a")) e.preventDefault();
+          }}
+        >
           <InvitationRenderer config={config} invitationId="editor-preview" demo />
         </div>
       </DeviceScrollArea>

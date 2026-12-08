@@ -5,6 +5,7 @@
 // ============================================================================
 import { useState } from "react";
 import type { QuizModule } from "@/lib/types";
+import { postGuestForm } from "@/lib/guestSubmit";
 
 export function Quiz({
   module,
@@ -34,13 +35,7 @@ export function Quiz({
       return;
     }
     try {
-      const res = await fetch("/api/quiz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invitationId, datos: answers }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error");
+      await postGuestForm("/api/quiz", { invitationId, datos: answers });
       setStatus("ok");
       setMsg("¡Gracias por responder!");
     } catch (err: any) {

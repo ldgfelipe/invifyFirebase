@@ -2,6 +2,7 @@
 // HEADER - Portada de la invitación (título, nombres, fecha, imagen).
 // ============================================================================
 import type { HeaderModule } from "@/lib/types";
+import { parseEventDate } from "@/lib/eventDate";
 
 const MONTHS = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -9,18 +10,23 @@ const MONTHS = [
 ];
 
 /**
- * El header guarda la fecha como ISO ("2026-08-12T17:00:00"). Se muestra en
- * castellano y sin hora; si no es una fecha valida se devuelve tal cual para
- * no perder informacion.
+ * La fecha se guarda como "2027-11-14" (input date del editor) o con hora en
+ * las plantillas ("2026-08-12T17:00:00"). Se parsea en hora local: con
+ * `new Date("2027-11-14")` el navegador la toma como medianoche UTC y en
+ * México se veía el 13 de noviembre a las 6:00. La hora solo se muestra si el
+ * valor guardado traía una; si no es una fecha válida se devuelve tal cual.
  */
 function formatEsDate(raw: string | undefined): string {
   if (!raw || !raw.trim()) return "";
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw;
+  const parsed = parseEventDate(raw);
+  if (!parsed) return raw;
+  const d = parsed.date;
+  const base = `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
+  if (!parsed.hasTime) return base;
   const hh = d.getHours();
   const mm = String(d.getMinutes()).padStart(2, "0");
-  const suffix = hh === 12 ? "12:00" : hh > 12 ? `${hh - 12}:${mm}` : `${hh}:${mm}`;
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()} · ${suffix}`;
+  const suffix = hh === 12 ? `12:${mm} p.m.` : hh > 12 ? `${hh - 12}:${mm} p.m.` : `${hh}:${mm} a.m.`;
+  return `${base} · ${suffix}`;
 }
 
 export function Header({ module }: { module: HeaderModule }) {

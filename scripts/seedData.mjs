@@ -656,6 +656,67 @@ const RAW_TEMPLATES = [
       ],
     }),
   },
+  // ==================== XV AÑOS - 3 iniciales ====================
+  {
+    id: "xv-rosa-dorado",
+    name: "XV Rosa y Dorado Clásico",
+    category: "xv",
+    active: true,
+    createdAt: Date.now() + 46,
+    builderConfig: baseBuilder({
+      primaryColor: "#B76E79", background: "#FFF8F0", fontFamily: "serif", defaultImage: "/api/thumb/lock/1",
+      modules: [
+        { id: "pre", type: "preloader", visible: true, text: "Mis XV años", imageUrl: "/api/thumb/lock/101" },
+        { id: "hdr", type: "header", visible: true, title: "Mis XV años", names: "Valeria — 15.05.2027", date: "2027-05-15T18:00:00", subtitle: "Con la bendición de Dios y de mis padres", imageUrl: "/api/thumb/lock/2", style: { backgroundImage: "/api/thumb/lock/2", backgroundOverlay: "rgba(255,248,240,0.72)", padding: "56px 20px", borderRadius: "20px" } },
+        { id: "cd", type: "countdown", visible: true, targetDate: "2027-05-15T18:00:00", label: "Falta para la gran noche" },
+        { id: "misa", type: "location", visible: true, venue: "Misa de Acción de Gracias", address: "Parroquia por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "rec", type: "location", visible: true, venue: "Recepción y vals", address: "Salón por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "pad", type: "text", visible: true, title: "Mis padrinos", content: "<p>Padrinos de honor, de vals y de anillos — nombres por confirmar.</p>", align: "center" },
+        { id: "it", type: "itinerary", visible: true, items: [{ time: "18:00", title: "Misa" }, { time: "19:30", title: "Recepción" }, { time: "20:30", title: "Vals con papá" }, { time: "21:00", title: "Apertura de pista" }] },
+        { id: "rs", type: "rsvp", visible: true, title: "Confirma tu asistencia", collectEmail: true },
+      ],
+    }),
+  },
+  {
+    id: "xv-azul-rey",
+    name: "XV Azul Rey",
+    category: "xv",
+    active: true,
+    createdAt: Date.now() + 47,
+    builderConfig: baseBuilder({
+      primaryColor: "#1E3A8A", background: "#F0F4FF", fontFamily: "serif", defaultImage: "/api/thumb/lock/1",
+      modules: [
+        { id: "pre", type: "preloader", visible: true, text: "Mis XV años", imageUrl: "/api/thumb/lock/101" },
+        { id: "hdr", type: "header", visible: true, title: "Mis XV años", names: "Valeria — 15.05.2027", date: "2027-05-15T18:00:00", subtitle: "Una noche de gala bajo las estrellas", imageUrl: "/api/thumb/lock/2", style: { backgroundImage: "/api/thumb/lock/2", backgroundOverlay: "rgba(240,244,255,0.72)", padding: "56px 20px", borderRadius: "20px" } },
+        { id: "cd", type: "countdown", visible: true, targetDate: "2027-05-15T18:00:00", label: "Falta para la gran noche" },
+        { id: "misa", type: "location", visible: true, venue: "Misa de Acción de Gracias", address: "Parroquia por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "rec", type: "location", visible: true, venue: "Recepción y vals", address: "Salón por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "pad", type: "text", visible: true, title: "Mis padrinos", content: "<p>Padrinos de honor, de vals y de anillos — nombres por confirmar.</p>", align: "center" },
+        { id: "it", type: "itinerary", visible: true, items: [{ time: "18:00", title: "Misa" }, { time: "19:30", title: "Recepción" }, { time: "20:30", title: "Vals con papá" }, { time: "21:00", title: "Apertura de pista" }] },
+        { id: "rs", type: "rsvp", visible: true, title: "Confirma tu asistencia", collectEmail: true },
+      ],
+    }),
+  },
+  {
+    id: "xv-esmeralda",
+    name: "XV Esmeralda Encantada",
+    category: "xv",
+    active: true,
+    createdAt: Date.now() + 48,
+    builderConfig: baseBuilder({
+      primaryColor: "#0E6B4A", background: "#F2FBF5", fontFamily: "serif", defaultImage: "/api/thumb/lock/1",
+      modules: [
+        { id: "pre", type: "preloader", visible: true, text: "Mis XV años", imageUrl: "/api/thumb/lock/101" },
+        { id: "hdr", type: "header", visible: true, title: "Mis XV años", names: "Valeria — 15.05.2027", date: "2027-05-15T18:00:00", subtitle: "Jardín, familia y vals al aire libre", imageUrl: "/api/thumb/lock/2", style: { backgroundImage: "/api/thumb/lock/2", backgroundOverlay: "rgba(242,251,245,0.72)", padding: "56px 20px", borderRadius: "20px" } },
+        { id: "cd", type: "countdown", visible: true, targetDate: "2027-05-15T18:00:00", label: "Falta para la gran noche" },
+        { id: "misa", type: "location", visible: true, venue: "Misa de Acción de Gracias", address: "Parroquia por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "rec", type: "location", visible: true, venue: "Recepción y vals", address: "Salón por confirmar", lat: 19.0414, lng: -98.2063, mapUrl: "" },
+        { id: "pad", type: "text", visible: true, title: "Mis padrinos", content: "<p>Padrinos de honor, de vals y de anillos — nombres por confirmar.</p>", align: "center" },
+        { id: "it", type: "itinerary", visible: true, items: [{ time: "18:00", title: "Misa" }, { time: "19:30", title: "Recepción" }, { time: "20:30", title: "Vals con papá" }, { time: "21:00", title: "Apertura de pista" }] },
+        { id: "rs", type: "rsvp", visible: true, title: "Confirma tu asistencia", collectEmail: true },
+      ],
+    }),
+  },
 ];
 
 // Cada plantilla usa su propio id para las imágenes de catálogo y preview.

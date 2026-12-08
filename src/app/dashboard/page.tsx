@@ -391,10 +391,27 @@ export default function MyInvitationsPage() {
               <Link href={`/dashboard/invitations/${inv.id}`} className="btn-outline text-sm px-3 py-2">
                 Ajustes
               </Link>
-              <Link href={`/i/${inv.slug}`} className="btn-outline text-sm px-3 py-2">
-                Ver
-              </Link>
-              <ShareMenu slug={inv.slug} title={inv.title} />
+              {/*
+                En borrador, /i/<slug> devuelve 404 (solo sirve publicadas):
+                "Ver" y compartir mandaban al dueño —y a sus invitados— a una
+                página muerta. La vista previa del editor es el lugar de
+                probarla; compartir se habilita al publicar.
+              */}
+              {inv.status === "published" ? (
+                <>
+                  <Link href={`/i/${inv.slug}`} className="btn-outline text-sm px-3 py-2">
+                    Ver
+                  </Link>
+                  <ShareMenu slug={inv.slug} title={inv.title} />
+                </>
+              ) : (
+                <span
+                  className="btn-outline text-sm px-3 py-2 opacity-60"
+                  title="Publica la invitación para verla y compartirla; mientras tanto pruébala en la vista previa del editor"
+                >
+                  🔒 Publica para compartir
+                </span>
+              )}
               {getInvitationFeatures(inv).stats ? (
                 <Link href={`/dashboard/invitations/${inv.id}/stats`} className="btn-outline text-sm px-3 py-2">
                   📋 Invitados / Quiz
