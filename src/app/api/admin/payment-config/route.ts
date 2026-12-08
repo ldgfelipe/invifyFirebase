@@ -15,6 +15,7 @@
 // ============================================================================
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb, adminAuth } from "@/lib/firebase/admin";
+import { getPublicIdentifierStatus } from "@/lib/payments/config";
 import type { PaymentSecrets } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -80,7 +81,10 @@ export async function GET(req: NextRequest) {
 
   const snap = await adminDb.collection(COLLECTION).doc(DOC_ID).get();
   const data = snap.exists ? (snap.data() as Record<string, unknown>) : {};
-  return NextResponse.json({ secrets: statusOf(data) });
+  // Identificadores públicos (publishable/clientId/publicKey) que viven en
+  // /site/config: solo estado y máscara, nunca el valor completo.
+  const publicIdentifiers = await getPublicIdentifierStatus();
+  return NextResponse.json({ secrets: statusOf(data), publicIdentifiers });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -132,5 +136,10 @@ export async function PATCH(req: NextRequest) {
     createdAt: new Date().toISOString(),
   });
 
-  return NextResponse.json({ ok: true, updated, secrets: statusOf(data) });
+  return NextResponse.json({
+    ok: true,
+    updated,
+    secrets: statusOf(data),
+    publicIdentifiers: await getPublicIdentifierStatus(),
+  });
 }

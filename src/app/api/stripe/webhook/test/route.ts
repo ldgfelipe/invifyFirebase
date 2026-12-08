@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb, adminAuth } from "@/lib/firebase/admin";
 import { cloneTemplateToInvitation } from "@/lib/firestore";
 import { generateUniqueSlug } from "@/lib/slug";
+import { processPaymentSuccess } from "@/lib/payments/success";
 
 export const runtime = "nodejs";
 
@@ -48,8 +49,16 @@ export async function POST(req: NextRequest) {
     }
 
     const templateId = order.templateId;
+    // Sin plantilla es un pago de plan ("plan_only"): otorga el cupo y la
+    // plantilla se elige después desde el panel.
     if (!templateId) {
-      return NextResponse.json({ error: "Order sin templateId" }, { status: 400 });
+      await processPaymentSuccess({
+        orderId,
+        uid,
+        templateId: null,
+        provider: "stripe",
+      });
+      return NextResponse.json({ success: true, invitationId: null, planOnly: true });
     }
 
     // Procesa igual que el webhook

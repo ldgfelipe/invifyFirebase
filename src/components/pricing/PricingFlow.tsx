@@ -365,6 +365,14 @@ export function PricingFlow({
                 : "Selecciona un plan para empezar."}
           </p>
 
+          {!templateId && (
+            <p className="text-center text-sm text-ink/70 bg-gold-50 border border-gold-200 rounded-xl px-4 py-3 mb-8">
+              {locale === "en"
+                ? "No template chosen yet: you buy the plan now and pick your template later from your dashboard."
+                : "Aún no elegiste plantilla: compras el plan ahora y eliges la plantilla después en tu panel."}
+            </p>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {visiblePlans.map((plan, i) => (
               <div

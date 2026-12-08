@@ -1,12 +1,14 @@
 // ============================================================================
 // PAYMENTS - Configuración de claves por proveedor.
-// Prioridad: /paymentConfig (Firestore, PRIVADO, solo admin) > env vars.
+// Prioridad por campo: /paymentConfig (Firestore, PRIVADO, solo admin) >
+// /site/config (solo para identificadores PUBLICOS: publishable keys,
+// client IDs y public keys, que el panel ya guarda ahí) > env vars.
 //
-// NOTA DE SEGURIDAD: estas credenciales estuvieron hasta ahora en
+// NOTA DE SEGURIDAD: las claves secretas estuvieron hasta ahora en
 // /site/config, que tiene "allow read: if true" porque el landing lo lee con el
 // SDK web. Eso hacia que cualquier persona pudiera leer las claves secretas
 // desde Firestore sin iniciar sesion. Ahora /site/config solo guarda contenido
-// publico y las claves viven en /paymentConfig, cerrado a admin.
+// publico y las claves secretas viven en /paymentConfig, cerrado a admin.
 // ============================================================================
 import { adminDb } from "@/lib/firebase/admin";
 import type { PaymentMode, PaymentProvider } from "./types";
@@ -31,30 +33,44 @@ export interface ProviderCredentials {
 const PAYMENT_CONFIG_COLLECTION = "paymentConfig";
 const PAYMENT_CONFIG_DOC = "default";
 
+/** Rellena solo los campos que aún falten, sin sobrescribir los ya leídos. */
+function fillMissing(
+  target: ProviderCredentials,
+  source: Partial<ProviderCredentials>
+): void {
+  for (const [key, value] of Object.entries(source) as Array<
+    [keyof ProviderCredentials, string | undefined]
+  >) {
+    if (key === "mode") continue;
+    if (value && !target[key]) target[key] = value as never;
+  }
+}
+
 /** Lee la config de un proveedor para el modo solicitado. */
 export async function getProviderCredentials(
   provider: PaymentProvider,
   mode: PaymentMode
 ): Promise<ProviderCredentials> {
-  // Camino 1: /paymentConfig (Firestore privado)
+  const [paymentConfig, siteConfig] = await Promise.all([
+    loadPaymentConfig(),
+    loadSiteConfig(),
+  ]);
+
+  // Camino 1: /paymentConfig (Firestore privado, secretos + públicos si están)
   const resolved: ProviderCredentials = {
     mode,
-    ...pickForMode(provider, mode, await loadPaymentConfig()),
+    ...pickForMode(provider, mode, paymentConfig),
   };
 
-  // Camino 2: env vars (fallback)
-  if (!hasCredentials(provider, resolved)) {
-    const env = pickFromEnv(provider, mode);
-    resolved.secretKey = env.secretKey;
-    resolved.publishableKey = env.publishableKey;
-    resolved.webhookSecret = env.webhookSecret;
-    resolved.clientId = env.clientId;
-    resolved.clientSecret = env.clientSecret;
-    resolved.webhookId = env.webhookId;
-    resolved.accessToken = env.accessToken;
-    resolved.publicKey = env.publicKey;
-    resolved.mpWebhookSecret = env.mpWebhookSecret;
-  }
+  // Camino 2: /site/config, solo identificadores públicos. El panel de admin
+  // guarda ahí publishable keys, client IDs y public keys; antes este camino
+  // no existía y el servidor los veía vacíos aunque el admin los hubiera
+  // capturado (por eso Stripe/PayPal fallaban y Mercado Pago no: su Access
+  // Token sí vive en /paymentConfig).
+  fillMissing(resolved, pickPublicForMode(provider, mode, siteConfig));
+
+  // Camino 3: env vars (fallback por campo, no todo o nada)
+  fillMissing(resolved, pickFromEnv(provider, mode));
 
   return resolved;
 }
@@ -81,6 +97,70 @@ async function loadPaymentConfig(): Promise<Record<string, any>> {
     return snap.exists ? (snap.data() as Record<string, any>) : {};
   } catch {
     return {};
+  }
+}
+
+/** Lee /site/config (documento público, solo identificadores no secretos). */
+async function loadSiteConfig(): Promise<Record<string, any>> {
+  try {
+    const snap = await adminDb.collection("site").doc("config").get();
+    return snap.exists ? (snap.data() as Record<string, any>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Identificadores públicos (no secretos) que el panel guarda en /site/config. */
+export const PUBLIC_IDENTIFIER_FIELDS = [
+  "stripeTestPublishableKey",
+  "stripeLivePublishableKey",
+  "paypalTestClientId",
+  "paypalLiveClientId",
+  "paypalTestWebhookId",
+  "paypalLiveWebhookId",
+  "mercadopagoTestPublicKey",
+  "mercadopagoLivePublicKey",
+] as const;
+
+export type PublicIdentifierField = (typeof PUBLIC_IDENTIFIER_FIELDS)[number];
+
+/** "pk_test_51ABC...lTN" -> nunca el valor completo. */
+export function maskCredential(value: unknown): string {
+  if (typeof value !== "string" || value.length === 0) return "";
+  return `${value.slice(0, 10)}${"*".repeat(8)}${value.slice(-4)}`;
+}
+
+/** Estado {set, masked} de los identificadores públicos en /site/config. */
+export async function getPublicIdentifierStatus(): Promise<
+  Record<PublicIdentifierField, { set: boolean; masked: string }>
+> {
+  const site = await loadSiteConfig();
+  const out = {} as Record<PublicIdentifierField, { set: boolean; masked: string }>;
+  for (const field of PUBLIC_IDENTIFIER_FIELDS) {
+    const raw = site[field];
+    const set = typeof raw === "string" && raw.length > 0;
+    out[field] = { set, masked: set ? maskCredential(raw) : "" };
+  }
+  return out;
+}
+
+/** Extrae los identificadores públicos de /site/config para (provider, modo). */
+function pickPublicForMode(
+  provider: PaymentProvider,
+  mode: PaymentMode,
+  s: Record<string, any>
+): Partial<ProviderCredentials> {
+  const t = mode === "test" ? "Test" : "Live";
+  switch (provider) {
+    case "stripe":
+      return { publishableKey: s[`stripe${t}PublishableKey`] };
+    case "paypal":
+      return {
+        clientId: s[`paypal${t}ClientId`],
+        webhookId: s[`paypal${t}WebhookId`],
+      };
+    case "mercadopago":
+      return { publicKey: s[`mercadopago${t}PublicKey`] };
   }
 }
 
