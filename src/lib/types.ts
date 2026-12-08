@@ -27,6 +27,9 @@ export interface UserProfile {
   billing?: UserBilling;
   // Entitlements de la cuenta (plan comprado, cupos y features).
   entitlements?: UserEntitlements;
+  // Cuenta creada desde el admin solo para pruebas (no es un cliente real).
+  testUser?: boolean;
+  createdByAdmin?: string;
 }
 
 // ----------------------------- Catálogo -------------------------------------
@@ -191,6 +194,9 @@ export interface Order {
   planId: string;
   templateId?: string;
   invitationId: string | null;
+  // "plan_only": pago de plan sin plantilla; el cupo se otorga y la
+  // plantilla se elige después desde el panel. "template": pago con plantilla.
+  fulfillment?: "plan_only" | "template";
   status: "pending" | "paid" | "failed" | "canceled";
   provider?: "stripe" | "paypal" | "mercadopago";
   mode?: "test" | "live";

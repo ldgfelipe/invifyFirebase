@@ -124,11 +124,13 @@ async function fulfillStripe(orderId: string, providerRef?: string) {
   if (!snap.exists) return;
   const order = snap.data() as any;
   if (order.status === "paid") return;
-  if (!order.templateId || !order.uid) return;
+  if (!order.uid) return;
+  // Sin templateId es un pago de plan ("plan_only"): processPaymentSuccess
+  // otorga el cupo y la plantilla se elige después desde el panel.
   await processPaymentSuccess({
     orderId,
     uid: order.uid,
-    templateId: order.templateId,
+    templateId: order.templateId ?? null,
     provider: "stripe",
     providerRef,
   });
@@ -157,12 +159,12 @@ async function handlePayPal(req: NextRequest): Promise<Response> {
       await LogHelper.webhookProcessed(eventType, body.id ?? "", orderId);
       if (orderId) {
         const snap = await adminDb.collection("orders").doc(orderId).get();
-        if (snap.exists && snap.data()?.status !== "paid" && snap.data()?.templateId) {
+        if (snap.exists && snap.data()?.status !== "paid") {
           const o = snap.data() as any;
           await processPaymentSuccess({
             orderId,
             uid: o.uid,
-            templateId: o.templateId,
+            templateId: o.templateId ?? null,
             provider: "paypal",
             providerRef: capture.captureId || captureId,
           });
@@ -212,11 +214,11 @@ async function handleMercadoPago(req: NextRequest): Promise<Response> {
     const snap = await adminDb.collection("orders").doc(payment.externalReference).get();
     if (snap.exists) {
       const order = snap.data() as any;
-      if (payment.status === "approved" && order.status !== "paid" && order.templateId && order.uid) {
+      if (payment.status === "approved" && order.status !== "paid" && order.uid) {
         await processPaymentSuccess({
           orderId: payment.externalReference,
           uid: order.uid,
-          templateId: order.templateId,
+          templateId: order.templateId ?? null,
           provider: "mercadopago",
           providerRef: paymentId,
         });

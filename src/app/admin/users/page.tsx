@@ -42,6 +42,74 @@ export default function AdminUsersPage() {
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [savingUid, setSavingUid] = useState<string | null>(null);
   const [planUser, setPlanUser] = useState<UserProfile | null>(null);
+  const [onlyTest, setOnlyTest] = useState(false);
+  const [testEmail, setTestEmail] = useState("");
+  const [testName, setTestName] = useState("");
+  const [testPassword, setTestPassword] = useState("");
+  const [testPlanId, setTestPlanId] = useState("");
+  const [testCharge, setTestCharge] = useState(false);
+  const [testReason, setTestReason] = useState("");
+  const [creatingTest, setCreatingTest] = useState(false);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+  const [testErr, setTestErr] = useState<string | null>(null);
+
+  async function createTestUser() {
+    if (!user) return;
+    setTestMsg(null);
+    setTestErr(null);
+    setCreatingTest(true);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/test-users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          email: testEmail,
+          name: testName,
+          password: testPassword,
+          planId: testPlanId,
+          charge: testCharge,
+          reason: testReason,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo crear el usuario");
+      setTestMsg(
+        `Usuario de prueba creado: ${data.email} · plan ${data.planName}` +
+          (data.orderId ? ` · pedido ${data.orderId.slice(0, 12)}…` : "")
+      );
+      setTestEmail("");
+      setTestName("");
+      setTestPassword("");
+      setTestReason("");
+      loadAll();
+    } catch (err: any) {
+      setTestErr(err.message);
+    } finally {
+      setCreatingTest(false);
+    }
+  }
+
+  async function deleteTestUser(u: UserProfile) {
+    if (!user) return;
+    if (!confirm(`¿Eliminar el usuario de prueba ${u.email}? Sus invitaciones quedan intactas.`)) return;
+    setSavingUid(u.uid);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`/api/admin/test-users?uid=${encodeURIComponent(u.uid)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "No se pudo eliminar");
+      alert(data.message ?? "Usuario de prueba eliminado.");
+      loadAll();
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setSavingUid(null);
+    }
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -98,16 +166,17 @@ export default function AdminUsersPage() {
   const planMap = useMemo(() => new Map(plans.map((p) => [p.id, p])), [plans]);
 
   const filtered = useMemo(() => {
+    const base = onlyTest ? users.filter((u) => u.testUser) : users;
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
+    if (!q) return base;
+    return base.filter(
       (u) =>
         u.email.toLowerCase().includes(q) ||
         (u.displayName || "").toLowerCase().includes(q) ||
         (u.billing?.rfc || "").toLowerCase().includes(q) ||
         (u.billing?.razonSocial || "").toLowerCase().includes(q)
     );
-  }, [users, search]);
+  }, [users, search, onlyTest]);
 
   if (loading) return <div className="text-center py-20 text-ink/60">Cargando usuarios…</div>;
 
@@ -122,7 +191,91 @@ export default function AdminUsersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <label className="flex items-center gap-2 text-sm text-ink/70">
+          <input
+            type="checkbox"
+            checked={onlyTest}
+            onChange={(e) => setOnlyTest(e.target.checked)}
+          />
+          Solo pruebas
+        </label>
         <span className="text-sm text-ink/50">{filtered.length} usuarios</span>
+      </div>
+
+      <div className="card p-6 mb-6">
+        <h2 className="font-serif text-lg text-ink mb-1">Crear usuario de prueba</h2>
+        <p className="text-sm text-ink/50 mb-4">
+          Crea la cuenta con plan asignado para simular compras y edición, sin pasar por el
+          registro ni el checkout. Usa una contraseña temporal y elimina la cuenta al terminar.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            className="input"
+            type="email"
+            placeholder="Correo de prueba"
+            value={testEmail}
+            onChange={(e) => setTestEmail(e.target.value)}
+          />
+          <input
+            className="input"
+            placeholder="Nombre"
+            value={testName}
+            onChange={(e) => setTestName(e.target.value)}
+          />
+          <input
+            className="input"
+            type="password"
+            placeholder="Contraseña temporal (mín. 6)"
+            value={testPassword}
+            onChange={(e) => setTestPassword(e.target.value)}
+            autoComplete="new-password"
+          />
+          <select
+            className="input"
+            value={testPlanId}
+            onChange={(e) => setTestPlanId(e.target.value)}
+          >
+            <option value="">— Elige un plan —</option>
+            {plans.map((p) => {
+              const ent = resolvePlanEntitlements(p.id, p);
+              return (
+                <option key={p.id} value={p.id}>
+                  {p.name?.trim()} · {formatQuota(ent?.quota)}
+                </option>
+              );
+            })}
+          </select>
+          <input
+            className="input sm:col-span-2"
+            placeholder="Motivo (obligatorio, queda en el log)"
+            value={testReason}
+            onChange={(e) => setTestReason(e.target.value)}
+          />
+        </div>
+        <label className="flex items-start gap-2 mt-3">
+          <input
+            type="checkbox"
+            checked={testCharge}
+            disabled={!testPlanId}
+            onChange={(e) => setTestCharge(e.target.checked)}
+            className="mt-1"
+          />
+          <span className="text-sm text-ink/70">
+            Registrar como cobro
+            <span className="block text-xs text-ink/50">
+              Crea un pedido manual pagado para que la venta aparezca en el panel. No es un cobro real.
+            </span>
+          </span>
+        </label>
+        {testErr && <p className="text-red-600 text-sm mt-3">{testErr}</p>}
+        {testMsg && <p className="text-green-600 text-sm mt-3">{testMsg}</p>}
+        <button
+          onClick={createTestUser}
+          disabled={creatingTest || !testEmail.trim() || testPassword.length < 6 || !testPlanId || !testReason.trim()}
+          className="btn-primary px-4 py-2 text-sm mt-4 disabled:opacity-50"
+        >
+          {creatingTest ? "Creando…" : "Crear usuario de prueba"}
+        </button>
       </div>
 
       <div className="overflow-x-auto">
@@ -150,7 +303,14 @@ export default function AdminUsersPage() {
                 <Fragment key={u.uid}>
                   <tr className="border-b border-ink/5 hover:bg-ink/5">
                     <td className="py-3 px-4">
-                      <p className="font-medium text-ink">{u.displayName || "Sin nombre"}</p>
+                      <p className="font-medium text-ink">
+                        {u.displayName || "Sin nombre"}{" "}
+                        {u.testUser && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                            Prueba
+                          </span>
+                        )}
+                      </p>
                       <a href={`mailto:${u.email}`} className="text-blue-600 hover:underline text-xs">
                         {u.email}
                       </a>
@@ -208,7 +368,7 @@ export default function AdminUsersPage() {
                           onClick={() => changeRole(u, u.role === "admin" ? "cliente" : "admin")}
                           disabled={savingUid === u.uid}
                           className={cn(
-                            "btn-outline text-sm px-3 py-1",
+                            "btn-outline text-sm px-3 py-1 mr-1",
                             u.role === "admin"
                               ? "text-red-600 hover:bg-red-50"
                               : "text-green-600 hover:bg-green-50"
@@ -219,6 +379,16 @@ export default function AdminUsersPage() {
                             : u.role === "admin"
                             ? "Quitar admin"
                             : "Hacer admin"}
+                        </button>
+                      )}
+                      {u.testUser && (
+                        <button
+                          onClick={() => deleteTestUser(u)}
+                          disabled={savingUid === u.uid}
+                          className="btn-outline text-sm px-3 py-1 text-red-600 hover:bg-red-50"
+                          title="Eliminar usuario de prueba (las invitaciones quedan intactas)"
+                        >
+                          Eliminar prueba
                         </button>
                       )}
                     </td>

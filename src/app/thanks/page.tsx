@@ -203,7 +203,13 @@ export default function ThanksPage() {
         </div>
 
         <h1 className="section-title">{t.title}</h1>
-        <p className="text-ink/60 mb-8">{t.subtitle}</p>
+        <p className="text-ink/60 mb-8">
+          {order?.status === "paid" && !order?.invitationId
+            ? locale === "en"
+              ? "Your payment was confirmed. Your plan is active — now pick a template from your dashboard to create your invitation."
+              : "Tu pago fue confirmado. Tu plan ya está activo: ahora elige una plantilla en tu panel para crear tu invitación."
+            : t.subtitle}
+        </p>
 
         {showChecking && (
           <div className="mb-8 text-sm text-ink/60">

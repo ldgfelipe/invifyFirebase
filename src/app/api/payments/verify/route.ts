@@ -41,8 +41,13 @@ export async function POST(req: NextRequest) {
   if (order.uid !== uid) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
-  if (order.status === "paid" && order.invitationId) {
-    return NextResponse.json({ success: true, alreadyPaid: true, invitationId: order.invitationId });
+  if (order.status === "paid") {
+    return NextResponse.json({
+      success: true,
+      alreadyPaid: true,
+      invitationId: order.invitationId ?? null,
+      planOnly: !order.invitationId,
+    });
   }
 
   try {
@@ -52,16 +57,23 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Orden PayPal no asociada" }, { status: 400 });
       }
       const capture = await paypalCaptureOrder(paypalOrderId, mode as "test" | "live");
-      if (order.templateId && order.uid) {
-        await processPaymentSuccess({
-          orderId,
-          uid: order.uid,
-          templateId: order.templateId,
-          provider: "paypal",
-          providerRef: capture.captureId,
-        });
-      }
-      return NextResponse.json({ success: true, invitationId: order.invitationId });
+      // Sin templateId es un pago de plan ("plan_only"): se procesa igual y
+      // la plantilla se elige después. Solo se devuelve success:true después
+      // de procesar, nunca antes.
+      await processPaymentSuccess({
+        orderId,
+        uid: order.uid,
+        templateId: order.templateId ?? null,
+        provider: "paypal",
+        providerRef: capture.captureId,
+      });
+      const fresh = await orderRef.get();
+      const done = fresh.data() as any;
+      return NextResponse.json({
+        success: true,
+        invitationId: done?.invitationId ?? null,
+        planOnly: !done?.invitationId,
+      });
     }
 
     if (provider === "mercadopago") {
@@ -74,16 +86,20 @@ export async function POST(req: NextRequest) {
         await orderRef.update({ status: payment?.status === "rejected" ? "failed" : "pending" });
         return NextResponse.json({ success: false, status: payment?.status });
       }
-      if (order.templateId && order.uid) {
-        await processPaymentSuccess({
-          orderId,
-          uid: order.uid,
-          templateId: order.templateId,
-          provider: "mercadopago",
-          providerRef: paymentId,
-        });
-      }
-      return NextResponse.json({ success: true, invitationId: order.invitationId });
+      await processPaymentSuccess({
+        orderId,
+        uid: order.uid,
+        templateId: order.templateId ?? null,
+        provider: "mercadopago",
+        providerRef: paymentId,
+      });
+      const fresh = await orderRef.get();
+      const done = fresh.data() as any;
+      return NextResponse.json({
+        success: true,
+        invitationId: done?.invitationId ?? null,
+        planOnly: !done?.invitationId,
+      });
     }
 
     return NextResponse.json({ error: `Proveedor no soportado: ${provider}` }, { status: 400 });

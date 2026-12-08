@@ -25,6 +25,33 @@ const SECRET_FIELDS = [
 type SecretField = (typeof SECRET_FIELDS)[number];
 type SecretStatus = Partial<Record<SecretField, { set: boolean; masked: string }>>;
 
+// Identificadores públicos (no secretos) guardados en /site/config. El panel
+// muestra solo si están y su máscara; el servidor los lee desde ahí.
+const PUBLIC_FIELDS = [
+  "stripeTestPublishableKey",
+  "stripeLivePublishableKey",
+  "paypalTestClientId",
+  "paypalLiveClientId",
+  "paypalTestWebhookId",
+  "paypalLiveWebhookId",
+  "mercadopagoTestPublicKey",
+  "mercadopagoLivePublicKey",
+] as const;
+
+type PublicField = (typeof PUBLIC_FIELDS)[number];
+type PublicStatus = Partial<Record<PublicField, { set: boolean; masked: string }>>;
+
+const PUBLIC_LABELS: Record<PublicField, string> = {
+  stripeTestPublishableKey: "Publishable Key (test)",
+  stripeLivePublishableKey: "Publishable Key (live)",
+  paypalTestClientId: "Client ID (sandbox)",
+  paypalLiveClientId: "Client ID (live)",
+  paypalTestWebhookId: "Webhook ID (sandbox)",
+  paypalLiveWebhookId: "Webhook ID (live)",
+  mercadopagoTestPublicKey: "Public Key (test)",
+  mercadopagoLivePublicKey: "Public Key (live)",
+};
+
 /** Quita cualquier credencial antes de escribir en el documento publico. */
 function stripSecrets<T extends object>(obj: T): T {
   const out = { ...(obj as Record<string, unknown>) };
@@ -50,6 +77,9 @@ export default function AdminSiteSettings() {
   // Valores newly-written por el admin. Vacio = no cambiar la clave guardada.
   const [secretInput, setSecretInput] = useState<Partial<Record<SecretField, string>>>({});
   const [secretStatus, setSecretStatus] = useState<SecretStatus>({});
+  const [publicStatus, setPublicStatus] = useState<PublicStatus>({});
+  const [verifying, setVerifying] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<Record<string, { ok: boolean; text: string }>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -96,13 +126,90 @@ export default function AdminSiteSettings() {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) return;
-        const json = (await res.json()) as { secrets?: SecretStatus };
+        const json = (await res.json()) as { secrets?: SecretStatus; publicIdentifiers?: PublicStatus };
         if (json.secrets) setSecretStatus(json.secrets);
+        if (json.publicIdentifiers) setPublicStatus(json.publicIdentifiers);
       } catch {
         /* si falla, los campos simplemente se muestran sin mascara */
       }
     })();
   }, [user]);
+
+  /** Verifica las credenciales de un proveedor y modo sin cobrar nada. */
+  async function verifyProvider(provider: "stripe" | "paypal" | "mercadopago", mode: "test" | "live") {
+    if (!user) return;
+    const key = `${provider}-${mode}`;
+    setVerifying(key);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch("/api/admin/payment-config/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ provider, mode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; detail?: string; error?: string };
+      setVerifyResult((prev) => ({
+        ...prev,
+        [key]: data.ok
+          ? { ok: true, text: data.detail ?? "Credenciales válidas." }
+          : { ok: false, text: data.error ?? "Verificación fallida." },
+      }));
+    } catch (err: any) {
+      setVerifyResult((prev) => ({ ...prev, [key]: { ok: false, text: err.message } }));
+    } finally {
+      setVerifying(null);
+    }
+  }
+
+  /** Estado de identificadores públicos + botones de verificación del proveedor. */
+  function verifyPanel(provider: "stripe" | "paypal" | "mercadopago") {
+    const fields = PUBLIC_FIELDS.filter((f) => f.startsWith(provider === "mercadopago" ? "mercadopago" : provider));
+    return (
+      <section className="bg-white border border-ink/10 rounded-lg p-4 mb-6">
+        <h3 className="font-medium text-ink mb-2">Estado y verificación</h3>
+        <ul className="text-sm text-ink/70 space-y-1 mb-3">
+          {fields.map((f) => {
+            const st = publicStatus[f];
+            return (
+              <li key={f}>
+                {PUBLIC_LABELS[f]}:{" "}
+                {st?.set ? (
+                  <span className="text-green-700">configurado ({st.masked})</span>
+                ) : (
+                  <span className="text-amber-700">no configurado</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          {(["test", "live"] as const).map((mode) => {
+            const key = `${provider}-${mode}`;
+            const r = verifyResult[key];
+            return (
+              <div key={mode}>
+                <button
+                  onClick={() => verifyProvider(provider, mode)}
+                  disabled={verifying === key}
+                  className="btn-outline px-3 py-1.5 text-sm disabled:opacity-50"
+                >
+                  {verifying === key ? "Verificando…" : `Verificar ${mode === "test" ? "TEST" : "LIVE"}`}
+                </button>
+                {r && (
+                  <p className={r.ok ? "text-green-700 text-xs mt-1" : "text-red-600 text-xs mt-1"}>
+                    {mode.toUpperCase()}: {r.text}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-xs text-ink/50 mt-2">
+          La verificación solo consulta al proveedor, no cobra nada.
+        </p>
+      </section>
+    );
+  }
 
   async function save() {
     setErr(null);
@@ -141,9 +248,25 @@ export default function AdminSiteSettings() {
           const e = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(e.error ?? "No se pudieron guardar las credenciales");
         }
-        const json = (await res.json()) as { secrets?: SecretStatus };
+        const json = (await res.json()) as { secrets?: SecretStatus; publicIdentifiers?: PublicStatus };
         if (json.secrets) setSecretStatus(json.secrets);
+        if (json.publicIdentifiers) setPublicStatus(json.publicIdentifiers);
         setSecretInput({});
+      }
+
+      // Refresca el estado de claves (secretas y públicas) tras guardar.
+      try {
+        const token = await user?.getIdToken();
+        const res = await fetch("/api/admin/payment-config", {
+          headers: { Authorization: `Bearer ${token ?? ""}` },
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { secrets?: SecretStatus; publicIdentifiers?: PublicStatus };
+          if (json.secrets) setSecretStatus(json.secrets);
+          if (json.publicIdentifiers) setPublicStatus(json.publicIdentifiers);
+        }
+      } catch {
+        /* el guardado ya se confirmó; el estado se refresca al recargar */
       }
 
       // Compat: limpia localStorage obsoleto (PricingFlow ya usa API, no localStorage)
@@ -615,6 +738,7 @@ export default function AdminSiteSettings() {
 
         {activeTab === "stripe" && (
           <>
+            {verifyPanel("stripe")}
             <section className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <h3 className="font-medium text-blue-800 mb-2">🧪 Stripe TEST</h3>
               <p className="text-sm text-blue-700 mb-4">Claves de prueba (pk_test_, sk_test_). No se cobra dinero real.</p>
@@ -697,6 +821,7 @@ export default function AdminSiteSettings() {
 
         {activeTab === "paypal" && (
           <>
+            {verifyPanel("paypal")}
             <section className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <h3 className="font-medium text-blue-800 mb-2">🧪 PayPal TEST (Sandbox)</h3>
               <p className="text-sm text-blue-700 mb-4">Credenciales de sandbox. No se cobra dinero real.</p>
@@ -777,6 +902,7 @@ export default function AdminSiteSettings() {
 
         {activeTab === "mercadopago" && (
           <>
+            {verifyPanel("mercadopago")}
             <section className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <h3 className="font-medium text-blue-800 mb-2">🧪 Mercado Pago TEST</h3>
               <p className="text-sm text-blue-700 mb-4">Credenciales de prueba. Usa tarjetas de prueba de MP.</p>
