@@ -4,6 +4,7 @@
 // COUNTDOWN - Cuenta regresiva hasta la fecha del evento.
 // ============================================================================
 import { useEffect, useState } from "react";
+import { parseEventDate } from "@/lib/eventDate";
 
 interface Props {
   targetDate: string;
@@ -29,7 +30,9 @@ function diff(target: number): Remaining {
 }
 
 export function Countdown({ targetDate, label }: Props) {
-  const target = new Date(targetDate).getTime();
+  // Fecha sin zona = hora local del evento. Con new Date("2027-11-14") la
+  // cuenta llegaba a cero la tarde anterior en México (medianoche UTC).
+  const target = parseEventDate(targetDate)?.date.getTime() ?? NaN;
   const [remaining, setRemaining] = useState<Remaining | null>(null);
 
   useEffect(() => {

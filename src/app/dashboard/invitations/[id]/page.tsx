@@ -268,9 +268,15 @@ export default function EditorPage() {
           <button onClick={save} disabled={saving || slugStatus === "taken" || slugStatus === "reserved" || slugStatus === "checking"} className="btn-primary disabled:opacity-50">
             {saving ? "Guardando…" : "Guardar cambios"}
           </button>
-          <Link href={`/i/${inv.slug}`} className="btn-outline">
-            Ver invitación
-          </Link>
+          {isPublished ? (
+            <Link href={`/i/${inv.slug}`} className="btn-outline">
+              Ver invitación
+            </Link>
+          ) : (
+            <Link href={`/dashboard/invitations/${inv.id}/editor`} className="btn-outline">
+              Vista previa (borrador)
+            </Link>
+          )}
         </div>
       </div>
 

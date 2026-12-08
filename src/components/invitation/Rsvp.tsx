@@ -6,6 +6,7 @@
 // ============================================================================
 import { useState } from "react";
 import type { RsvpModule } from "@/lib/types";
+import { postGuestForm } from "@/lib/guestSubmit";
 
 export function RsvpForm({
   module,
@@ -33,13 +34,7 @@ export function RsvpForm({
       return;
     }
     try {
-      const res = await fetch("/api/rsvp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ invitationId, nombre, email, personas }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Error");
+      await postGuestForm("/api/rsvp", { invitationId, nombre, email, personas });
       setStatus("ok");
       setMsg("¡Gracias! Tu asistencia ha sido confirmada.");
       setNombre("");
