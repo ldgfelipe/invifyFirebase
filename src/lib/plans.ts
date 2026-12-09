@@ -115,10 +115,27 @@ export function getPlanFeatures(planId?: string | null): PlanFeatures {
  * todo el catálogo, igual que Premium.
  *
  * Ahora, si el documento trae `entitlement`, ese documento ES la definición: las
- * features de partida son las de plan gratuito, no las de plan completo. Si no lo
- * trae, se mantiene el fallback permisivo para no romper planes custom que se
- * crean sin definir nada.
+ * features de partida son las de plan gratuito, no las de plan completo.
+ *
+ * Si NO lo trae (plan creado/editado en el admin antes de que el admin guardara
+ * entitlement, o doc al que un guardado sin merge se lo borró), ya no se otorga
+ * todo: se infiere el nivel por el nombre (Básico/Pro/Premium o "Mi Negocio")
+ * para no degradar los planes conocidos, y un plan custom sin definir queda
+ * restrictivo (cupo 1, sin features) hasta que el admin le defina entitlement.
+ * Antes ese caso recibía ilimitadas + todas las features: pagar el plan más
+ * barato equivalía a Premium.
  */
+function catalogoPorNombre(name?: string | null): PlanEntitlements | null {
+  if (!name) return null;
+  const n = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (n.includes("premium") || n.includes("negocio")) return PLAN_CATALOG.plan_premium;
+  if (/\bpro\b/.test(n)) return PLAN_CATALOG.plan_pro;
+  if (n.includes("basic")) return PLAN_CATALOG.plan_basic;
+  return null;
+}
 export function resolvePlanEntitlements(
   planId?: string | null,
   planData?: {
@@ -129,15 +146,17 @@ export function resolvePlanEntitlements(
 ): PlanEntitlements | null {
   if (!planId) return null;
 
-  const cat = PLAN_CATALOG[planId];
+  const cat = PLAN_CATALOG[planId] ?? catalogoPorNombre(planData?.name);
   const defineElDoc = Boolean(planData?.entitlement?.features);
-  const base: PlanEntitlements = cat ?? {
-    planId,
-    planName: planId,
-    quota: "unlimited",
-    interval: "one_time",
-    features: defineElDoc ? { ...FREE_FEATURES } : { ...ALL_FEATURES },
-  };
+  const base: PlanEntitlements = cat
+    ? { ...cat, planId, features: defineElDoc ? { ...FREE_FEATURES } : { ...cat.features } }
+    : {
+        planId,
+        planName: planId,
+        quota: 1,
+        interval: "one_time",
+        features: { ...FREE_FEATURES },
+      };
 
   if (!planData) return base;
   return {

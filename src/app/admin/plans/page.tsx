@@ -13,7 +13,8 @@ import {
   setDoc,
   deleteDoc,
 } from "firebase/firestore";
-import type { Plan } from "@/lib/types";
+import type { Plan, PlanFeatures } from "@/lib/types";
+import { resolvePlanEntitlements } from "@/lib/plans";
 import { formatPrice } from "@/lib/currency";
 import { cn } from "@/lib/cn";
 
@@ -32,6 +33,14 @@ export default function AdminPlans() {
   const [editing, setEditing] = useState<Plan | null>(null);
   const [form, setForm] = useState<Partial<Plan>>({});
   const [featuresText, setFeaturesText] = useState("");
+  // Entitlement real del plan (cupo + features que se otorgan al comprar).
+  // Antes el guardado no lo incluía y setDoc sin merge lo BORRABA del doc,
+  // dejando al comprador con el fallback del servidor.
+  const [quotaText, setQuotaText] = useState("1");
+  const [entFeatures, setEntFeatures] = useState<PlanFeatures>({
+    rsvp: false, quiz: false, audio: false, stats: false,
+    allTemplates: false, prioritySupport: false,
+  });
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -63,6 +72,11 @@ export default function AdminPlans() {
       stripePriceIdLive: "",
     });
     setFeaturesText("");
+    setQuotaText("1");
+    setEntFeatures({
+      rsvp: false, quiz: false, audio: false, stats: false,
+      allTemplates: false, prioritySupport: false,
+    });
     setErr(null);
     setMsg(null);
   }
@@ -77,6 +91,14 @@ export default function AdminPlans() {
       price_usd_appears_in: p.price_usd_appears_in ?? "en",
     });
     setFeaturesText((p.features ?? []).join("\n"));
+    const ent = resolvePlanEntitlements(p.id, p);
+    setQuotaText(String(ent?.quota ?? 1));
+    setEntFeatures(
+      ent?.features ?? {
+        rsvp: false, quiz: false, audio: false, stats: false,
+        allTemplates: false, prioritySupport: false,
+      }
+    );
     setErr(null);
     setMsg(null);
   }
@@ -90,6 +112,14 @@ export default function AdminPlans() {
       .split("\n")
       .map((f) => f.trim())
       .filter(Boolean);
+  }
+
+  function buildEntitlement(): Plan["entitlement"] {
+    const q = quotaText.trim().toLowerCase();
+    return {
+      quota: q === "unlimited" || q === "ilimitado" ? "unlimited" : Math.max(0, Number(q) || 0),
+      features: { ...entFeatures },
+    };
   }
 
   async function saveOnly() {
@@ -110,6 +140,7 @@ export default function AdminPlans() {
       currency: form.currency ?? "mxn",
       interval: form.interval ?? "one_time",
       features: parseFeatures(),
+      entitlement: buildEntitlement(),
       price_es_appears_in: form.price_es_appears_in ?? "es",
       price_usd_appears_in: form.price_usd_appears_in ?? "en",
       stripePriceId: form.stripePriceId || form.stripePriceIdTest || form.stripePriceIdLive || "",
@@ -147,6 +178,7 @@ export default function AdminPlans() {
         currency: form.currency ?? "mxn",
         interval: form.interval ?? "one_time",
         features: parseFeatures(),
+      entitlement: buildEntitlement(),
         price_es_appears_in: form.price_es_appears_in ?? "es",
         price_usd_appears_in: form.price_usd_appears_in ?? "en",
         stripePriceId: form.stripePriceId || form.stripePriceIdTest || form.stripePriceIdLive || "",
@@ -260,6 +292,12 @@ export default function AdminPlans() {
                     </button>
                   </div>
                 </div>
+                {!p.entitlement?.features && (
+                  <p className="mt-2 text-xs text-amber-600">
+                    ⚠ Sin entitlement definido: al comprarlo se infiere por el
+                    nombre. Edítalo y guarda para dejarlo explícito.
+                  </p>
+                )}
                 {/* Estado Stripe */}
                 <div className="mt-3 space-y-1 text-xs">
                   <div className="flex items-center gap-2">
@@ -385,6 +423,48 @@ export default function AdminPlans() {
             value={featuresText}
             onChange={(e) => setFeaturesText(e.target.value)}
           />
+
+          <div className="border border-ink/10 rounded-lg p-3 space-y-2">
+            <p className="text-xs font-medium text-ink/80">
+              Lo que realmente otorga al comprar (entitlement)
+            </p>
+            <label className="block text-xs text-ink/70">
+              Cupo de invitaciones activas (número o «unlimited»)
+              <input
+                className="input mt-1"
+                value={quotaText}
+                onChange={(e) => setQuotaText(e.target.value)}
+                placeholder="1, 5 o unlimited"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-1 text-xs text-ink/70">
+              {(
+                [
+                  ["rsvp", "RSVP"],
+                  ["quiz", "Quiz"],
+                  ["audio", "Música"],
+                  ["stats", "Estadísticas"],
+                  ["allTemplates", "Todo el catálogo"],
+                  ["prioritySupport", "Soporte prioritario"],
+                ] as Array<[keyof PlanFeatures, string]>
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={entFeatures[key]}
+                    onChange={(e) =>
+                      setEntFeatures({ ...entFeatures, [key]: e.target.checked })
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="text-[10px] text-ink/40">
+              Esto es lo que el servidor otorga; la lista de arriba es solo el
+              texto público. Si no coinciden, el cliente recibe esto.
+            </p>
+          </div>
 
           {form.stripePriceIdTest || form.stripePriceIdLive ? (
             <div className="text-xs text-ink/50 bg-ink/5 rounded-lg p-3 space-y-1">
