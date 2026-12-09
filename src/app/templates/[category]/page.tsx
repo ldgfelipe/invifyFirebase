@@ -18,9 +18,10 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }): Promise<Metadata> {
-  const cat = CATEGORIES.find((c) => c.id === params.category);
+  const { category } = await params;
+  const cat = CATEGORIES.find((c) => c.id === category);
   if (!cat) return { title: "Categoría no encontrada" };
   return {
     title: `Plantillas de ${cat.label}`,
@@ -32,12 +33,12 @@ export async function generateMetadata({
 export default async function CategoryPage({
   params,
 }: {
-  params: { category: string };
+  params: Promise<{ category: string }>;
 }) {
-  if (!VALID.has(params.category as any)) notFound();
-  const templates = await getActiveTemplates(params.category as any);
+  if (!VALID.has((await params).category as any)) notFound();
+  const templates = await getActiveTemplates((await params).category as any);
 
   return (
-    <CatalogView templates={templates} categories={CATEGORIES} activeId={params.category as any} />
+    <CatalogView templates={templates} categories={CATEGORIES} activeId={(await params).category as any} />
   );
 }

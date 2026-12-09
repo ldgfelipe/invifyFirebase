@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/lib/i18n/provider";
 import type { Plan } from "@/lib/types";
@@ -428,15 +429,15 @@ export function PricingFlow({
               <>
                 Secure payment by card, PayPal or Mercado Pago. Prices in the
                 currency shown on each plan. See our{" "}
-                <a href="/terminos" className="underline">terms</a> and{" "}
-                <a href="/aviso-privacidad" className="underline">privacy notice</a>.
+                <Link href="/terminos" className="underline">terms</Link> and{" "}
+                <Link href="/aviso-privacidad" className="underline">privacy notice</Link>.
               </>
             ) : (
               <>
                 Pago seguro con tarjeta, PayPal o Mercado Pago. Precios en la
                 moneda indicada en cada plan. Consulta los{" "}
-                <a href="/terminos" className="underline">términos</a> y el{" "}
-                <a href="/aviso-privacidad" className="underline">aviso de privacidad</a>.
+                <Link href="/terminos" className="underline">términos</Link> y el{" "}
+                <Link href="/aviso-privacidad" className="underline">aviso de privacidad</Link>.
               </>
             )}
           </p>

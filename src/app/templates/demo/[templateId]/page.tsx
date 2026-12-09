@@ -33,9 +33,9 @@ async function resolveDemo(
 export async function generateMetadata({
   params,
 }: {
-  params: { templateId: string };
+  params: Promise<{ templateId: string }>;
 }): Promise<Metadata> {
-  const resolved = await resolveDemo(params.templateId);
+  const resolved = await resolveDemo((await params).templateId);
   if (!resolved) return { title: "Demo no disponible | Invify" };
   const { template, isAiDemo } = resolved;
 
@@ -64,9 +64,9 @@ export async function generateMetadata({
 export default async function TemplateDemoPage({
   params,
 }: {
-  params: { templateId: string };
+  params: Promise<{ templateId: string }>;
 }) {
-  const resolved = await resolveDemo(params.templateId);
+  const resolved = await resolveDemo((await params).templateId);
   if (!resolved) notFound();
   const { template, isAiDemo } = resolved;
 

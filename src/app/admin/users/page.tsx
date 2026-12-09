@@ -5,6 +5,7 @@
 // Administrar permisos (rol), datos fiscales, y ver compras/facturación.
 // ============================================================================
 import { Fragment, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase/client";
 import {
@@ -681,7 +682,7 @@ function PlanModal({
             se le aplican <strong>todas las capacidades</strong> (cupo ilimitado, RSVP, quiz, música y
             todo el catálogo). Por eso ahora <strong>Básico y Premium se comportan igual</strong>. Para que
             las pruebas de alcance sirvan, define <code>entitlement</code> en{" "}
-            <a href="/admin/plans" className="underline">Admin › Planes</a>.
+            <Link href="/admin/plans" className="underline">Admin › Planes</Link>.
           </div>
         )}
 

@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const idToken = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
   if (!idToken) {
@@ -26,7 +26,7 @@ export async function POST(
     return NextResponse.json({ error: "Token inválido" }, { status: 401 });
   }
 
-  const invRef = adminDb.collection("invitations").doc(params.id);
+  const invRef = adminDb.collection("invitations").doc((await params).id);
   const snap = await invRef.get();
   if (!snap.exists) {
     return NextResponse.json({ error: "Invitación no encontrada" }, { status: 404 });
@@ -58,7 +58,7 @@ export async function POST(
 
   const pending = await adminDb
     .collection("changeRequests")
-    .where("invitationId", "==", params.id)
+    .where("invitationId", "==", (await params).id)
     .limit(20)
     .get();
   if (pending.docs.some((d) => (d.data() as any).status === "pending") ) {
@@ -69,7 +69,7 @@ export async function POST(
   }
 
   const docRef = await adminDb.collection("changeRequests").add({
-    invitationId: params.id,
+    invitationId: (await params).id,
     ownerUid: uid,
     invitationTitle: inv.title,
     slug: inv.slug,

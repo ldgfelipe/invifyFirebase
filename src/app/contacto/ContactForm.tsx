@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export default function ContactForm() {
   const [form, setForm] = useState({ nombre: "", email: "", telefono: "", mensaje: "" });
@@ -56,7 +57,7 @@ export default function ContactForm() {
         {sending ? "Enviando..." : "Enviar mensaje"}
       </button>
       <p className="text-xs text-ink/40 text-center">
-        Al enviar aceptas nuestro <a href="/aviso-privacidad" className="underline hover:text-gold-500">aviso de privacidad</a>.
+        Al enviar aceptas nuestro <Link href="/aviso-privacidad" className="underline hover:text-gold-500">aviso de privacidad</Link>.
       </p>
     </form>
   );

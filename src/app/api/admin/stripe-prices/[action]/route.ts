@@ -23,11 +23,11 @@ async function verifyAdmin(req: NextRequest): Promise<string | null> {
   }
 }
 
-export async function POST(req: NextRequest, { params }: { params: { action: string } }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   const uid = await verifyAdmin(req);
   if (!uid) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
-  const action = params.action;
+  const action = (await params).action;
   if (action !== "update" && action !== "delete") {
     return NextResponse.json({ error: "Acción inválida" }, { status: 400 });
   }

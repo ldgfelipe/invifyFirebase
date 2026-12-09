@@ -46,9 +46,9 @@ function esc(s: string): string {
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { lock: string } }
+  { params }: { params: Promise<{ lock: string }> }
 ): Promise<NextResponse> {
-  const parsed = Number.parseInt(params.lock, 10);
+  const parsed = Number.parseInt((await params).lock, 10);
   const n = Number.isFinite(parsed) ? Math.abs(parsed) : 0;
   const size = req.nextUrl.searchParams.get("size") === "sm" ? 400 : 800;
   const w = size;
