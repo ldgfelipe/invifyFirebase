@@ -17,9 +17,9 @@ export const revalidate = 300;
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const inv = await getPublishedInvitationBySlug(params.slug);
+  const inv = await getPublishedInvitationBySlug((await params).slug);
   if (!inv) return { title: "Invitación no encontrada", robots: { index: false, follow: false } };
 
   const url = invitationUrl(inv.slug);
@@ -75,9 +75,9 @@ function findImage(inv: any): string | undefined {
 export default async function InvitationPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const inv = await getPublishedInvitationBySlug(params.slug);
+  const inv = await getPublishedInvitationBySlug((await params).slug);
   if (!inv) notFound();
 
   // Datos estructurados para rich results en buscadores (Event schema).

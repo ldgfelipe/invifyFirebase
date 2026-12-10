@@ -29,9 +29,9 @@ function slugFromSegments(segments: string[]): string {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string[] };
+  params: Promise<{ slug: string[] }>;
 }): Promise<Metadata> {
-  const page = await getPublishedPageBySlug(slugFromSegments(params.slug));
+  const page = await getPublishedPageBySlug(slugFromSegments((await params).slug));
   if (!page) {
     return { title: "Página no encontrada", robots: { index: false, follow: false } };
   }
@@ -66,8 +66,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function PublicPage({ params }: { params: { slug: string[] } }) {
-  const page = await getPublishedPageBySlug(slugFromSegments(params.slug));
+export default async function PublicPage({ params }: { params: Promise<{ slug: string[] }> }) {
+  const page = await getPublishedPageBySlug(slugFromSegments((await params).slug));
   if (!page) notFound();
 
   const url = `${SITE_URL}${normalizeSlug(page.slug)}`;

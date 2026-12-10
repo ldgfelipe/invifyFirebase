@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams: { template?: string; paypal_order?: string; mp_order?: string };
+  searchParams: Promise<{ template?: string; paypal_order?: string; mp_order?: string }>;
 }) {
+  const sp = await searchParams;
   const snap = await getDocs(query(collection(serverDb, "plans"), orderBy("price", "asc")));
   const plans = snap.docs.map((d) => d.data() as Plan);
   const settings = await getSiteSettings();
@@ -37,9 +38,9 @@ export default async function PricingPage({
       <PromoBanner banner={settings.banner} page="pricing" />
       <PricingFlow
         plans={plans}
-        templateId={searchParams.template}
-        paypalOrder={searchParams.paypal_order}
-        mpOrder={searchParams.mp_order}
+        templateId={sp.template}
+        paypalOrder={sp.paypal_order}
+        mpOrder={sp.mp_order}
       />
     </>
   );

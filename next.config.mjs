@@ -13,10 +13,8 @@ const nextConfig = {
   },
   // Firebase Hosting Frameworks genera su propio bundle; "standalone" rompe el probe (timeout 10s en deploy)
   // output: "standalone",
-  experimental: {
-    // Habilita la generación de sitemap/robots en App Router.
-    typedRoutes: false,
-  },
+  // typedRoutes desactivado: las rutas dinámicas se construyen como strings.
+  typedRoutes: false,
   // Sin bloque headers() a proposito: se probo y este runtime descarta las
   // cabeceras de respuesta que Next anade (HSTS, nosniff, Referrer-Policy,
   // X-Frame-Options) igual que hace con las de firebase.json. Solo pasan

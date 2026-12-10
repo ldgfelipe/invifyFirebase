@@ -146,9 +146,9 @@ function wrapText(
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { templateId: string } }
+  { params }: { params: Promise<{ templateId: string }> }
 ): Promise<NextResponse> {
-  const { templateId } = params;
+  const { templateId } = await params;
 
   let bg = "#FFFBF2";
   let primary = "#C9A227";
