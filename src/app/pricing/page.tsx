@@ -9,13 +9,15 @@ import { getSiteSettings } from "@/lib/site";
 import type { Plan } from "@/lib/types";
 import { PromoBanner } from "@/components/PromoBanner";
 import { PricingFlow } from "@/components/pricing/PricingFlow";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/seo";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Planes y precios",
+  title: "Planes y precios de invitaciones digitales",
   description:
-    "Planes Básico, Premium y VIP para crear invitaciones digitales ilimitadas. Pago seguro con Stripe.",
+    "Básico $150 MXN y Pro $320 MXN, pago único, sin suscripción obligatoria. Premium mensual para negocios. Vista previa con tus datos antes de pagar.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -33,8 +35,36 @@ export default async function PricingPage({
   // Antes se leían con useSearchParams() en el cliente, lo que obligaba a
   // envolverlo en Suspense y dejaba el HTML del servidor como un "Cargando…"
   // sin ningún encabezado: la página de precios era invisible para el SEO.
+  // Planes como productos con oferta: precio real de Firestore (centavos),
+  // para que buscadores e IAs citen el precio vigente y no uno horneado.
+  const plansJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Planes de Invify",
+    itemListElement: plans
+      .filter((p) => p.price > 0)
+      .map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        item: {
+          "@type": "Product",
+          name: `Invify ${p.name}`,
+          description: (p.features ?? []).join(". "),
+          brand: { "@type": "Brand", name: "Invify" },
+          offers: {
+            "@type": "Offer",
+            url: `${SITE_URL}/pricing`,
+            price: (p.price / 100).toFixed(2),
+            priceCurrency: p.currency || "MXN",
+            availability: "https://schema.org/InStock",
+          },
+        },
+      })),
+  };
+
   return (
     <>
+      <JsonLd data={plansJsonLd} />
       <PromoBanner banner={settings.banner} page="pricing" />
       <PricingFlow
         plans={plans}

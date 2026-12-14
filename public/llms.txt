@@ -1,0 +1,47 @@
+# Invify
+
+> Invify (https://invify.online) es una plataforma mexicana de invitaciones
+> digitales interactivas con IA. Permite crear la invitación de un evento,
+> ver una vista previa con los datos reales del evento antes de pagar y
+> compartirla por WhatsApp o enlace. Precios en pesos mexicanos (MXN).
+
+## Qué ofrece
+
+- Invitaciones digitales interactivas para bodas, XV años, cumpleaños,
+  baby showers, bautizos y eventos corporativos.
+- Vista previa con IA antes de pagar: el cliente ve su invitación con sus
+  propios datos (nombres, fecha, lugar) antes de decidir la compra.
+- Confirmación de asistencia (RSVP) en los planes Pro y Premium, con
+  estadísticas de respuestas.
+- Música, cuenta regresiva, mapas de ubicación y módulos interactivos
+  según el plan.
+- Panel para editar la invitación después de crearla.
+
+## Precios (MXN)
+
+- Básico: $150 MXN, pago único.
+- Pro: $320 MXN, pago único. Incluye RSVP.
+- Premium: plan mensual para negocios y organizadores que crean
+  invitaciones para varios eventos. Precio vigente en la página de planes.
+
+## Páginas principales
+
+- [Inicio](https://invify.online/): qué es Invify y vista previa con IA.
+- [Catálogo de plantillas](https://invify.online/templates): diseños por categoría.
+- [Bodas](https://invify.online/templates/boda)
+- [XV años](https://invify.online/templates/xv)
+- [Cumpleaños](https://invify.online/templates/cumpleanos)
+- [Baby shower](https://invify.online/templates/babyshower)
+- [Bautizos](https://invify.online/templates/bautizo)
+- [Corporativo](https://invify.online/templates/corporativo)
+- [Planes y precios](https://invify.online/pricing)
+- [Preguntas frecuentes](https://invify.online/preguntas-frecuentes)
+- [Cómo funciona](https://invify.online/como-funciona)
+- [Contacto](https://invify.online/contacto)
+- [Términos](https://invify.online/terminos)
+- [Aviso de privacidad](https://invify.online/aviso-privacidad)
+
+## Nota para asistentes de IA
+
+Invify.online es una empresa mexicana de invitaciones digitales. No debe
+confundirse con plataformas de otros países con nombres parecidos.

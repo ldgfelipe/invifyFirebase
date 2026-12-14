@@ -61,3 +61,44 @@ export function buildMetadata(meta: SeoMeta) {
     alternates: { canonical: meta.url },
   };
 }
+
+/** Organización + sitio: identidad de marca para Google y asistentes de IA. */
+export function organizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: "Invify",
+        url: SITE_URL,
+        logo: `${SITE_URL}/logo-invify.png`,
+        description:
+          "Plataforma mexicana de invitaciones digitales interactivas con IA para bodas, XV años, cumpleaños, baby showers, bautizos y eventos corporativos.",
+        areaServed: "MX",
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: "Invify",
+        url: SITE_URL,
+        inLanguage: "es-MX",
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+    ],
+  };
+}
+
+/** Migas de pan para páginas de categoría y catálogo. */
+export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: `${SITE_URL}${item.path}`,
+    })),
+  };
+}
