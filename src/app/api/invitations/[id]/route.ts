@@ -24,7 +24,7 @@ export const runtime = "nodejs";
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const idToken = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
   if (!idToken) {
@@ -48,7 +48,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Body inválido" }, { status: 400 });
   }
 
-  const invRef = adminDb.collection("invitations").doc(params.id);
+  const invRef = adminDb.collection("invitations").doc((await params).id);
   const snap = await invRef.get();
   if (!snap.exists) {
     return NextResponse.json({ error: "Invitación no encontrada" }, { status: 404 });
@@ -64,7 +64,7 @@ export async function PATCH(
   // Conservar / dejar de conservar.
   if (typeof body.retain === "boolean") {
     if (body.retain) {
-      await retainInvitation(params.id, uid);
+      await retainInvitation((await params).id, uid);
     } else {
       const patch: Record<string, unknown> = { retain: false };
       if (inv.status !== "published" && inv.unpublishedReason === "event_expired") {
@@ -100,7 +100,7 @@ export async function PATCH(
       }
       if (wanted !== inv.slug) {
         const dup = await adminDb.collection("invitations").where("slug", "==", wanted).limit(1).get();
-        if (!dup.empty && dup.docs[0].id !== params.id) {
+        if (!dup.empty && dup.docs[0].id !== (await params).id) {
           return NextResponse.json({ error: "Ese enlace ya está en uso. Prueba otro." }, { status: 409 });
         }
         patch.slug = wanted;
@@ -132,7 +132,7 @@ export async function PATCH(
   if (body.status === "published") {
     const entitlements = await getUserEntitlements(uid);
     if (entitlements && entitlements.quota !== "unlimited") {
-      const activeOthers = await countActiveInvitationsExcluding(uid, params.id);
+      const activeOthers = await countActiveInvitationsExcluding(uid, (await params).id);
       if (activeOthers >= entitlements.quota) {
         return NextResponse.json(
           { error: "Alcanzaste el límite de invitaciones activas de tu plan." },
@@ -153,7 +153,7 @@ export async function PATCH(
       patch.themeColor = sanitized.theme.primaryColor;
     }
     await invRef.update(patch);
-    await LogHelper.invitationPublished(params.id, uid);
+    await LogHelper.invitationPublished((await params).id, uid);
   } else if (body.status === "draft") {
     // Despublicación manual: no programa borrado (solo la vigencia lo hace).
     await invRef.update({
@@ -161,7 +161,7 @@ export async function PATCH(
       unpublishedAt: Date.now(),
       unpublishedReason: "manual",
     });
-    await LogHelper.invitationUnpublished(params.id, "manual", uid);
+    await LogHelper.invitationUnpublished((await params).id, "manual", uid);
   }
 
   return NextResponse.json({ ok: true });

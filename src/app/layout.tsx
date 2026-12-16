@@ -7,7 +7,8 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { MarketingHead, MarketingBody } from "@/components/MarketingScripts";
 import { getPublishedPagesCached } from "@/lib/pages";
-import { SITE_URL } from "@/lib/seo";
+import { SITE_URL, organizationJsonLd } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 
 // Fuentes premium (se autohospedan en build para Core Web Vitals).
 const playfair = Playfair_Display({
@@ -29,11 +30,11 @@ export const metadata: Metadata = {
     template: "%s · Invify",
   },
   description:
-    "Crea invitaciones digitales interactivas para bodas, cumpleaños y baby showers. Elegantes, personalizables y listas en 3 clics.",
+    "Invitaciones digitales interactivas con IA para bodas, XV años, cumpleaños, baby showers y bautizos en México. Vista previa con tus datos antes de pagar, desde $150 MXN pago único.",
   openGraph: {
     title: "Invify · Invitaciones digitales interactivas",
     description:
-      "Invitaciones digitales elegantes para tu evento. Personaliza en minutos.",
+      "Ve tu invitación con tus datos antes de pagar. Bodas, XV años y más, desde $150 MXN pago único.",
     type: "website",
     url: SITE_URL,
     siteName: "Invify",
@@ -77,6 +78,8 @@ export default async function RootLayout({
   return (
     <html lang="es" className={`${playfair.variable} ${inter.variable}`}>
       <head>
+        {/* Identidad de marca para buscadores y asistentes de IA */}
+        <JsonLd data={organizationJsonLd()} />
         {/* Scripts de marketing configurables desde /admin/settings */}
         <MarketingHead />
       </head>

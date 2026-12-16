@@ -6,6 +6,7 @@ import { InvitationRenderer } from "@/components/invitation/InvitationRenderer";
 import { DemoBar } from "@/components/catalog/DemoBar";
 import { resolveTemplateOgImage } from "@/lib/catalogImages";
 import { invitationUrl } from "@/lib/seo";
+import { rollDemoConfig, rollDemoName } from "@/lib/demoDates";
 import type { Template } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +34,9 @@ async function resolveDemo(
 export async function generateMetadata({
   params,
 }: {
-  params: { templateId: string };
+  params: Promise<{ templateId: string }>;
 }): Promise<Metadata> {
-  const resolved = await resolveDemo(params.templateId);
+  const resolved = await resolveDemo((await params).templateId);
   if (!resolved) return { title: "Demo no disponible | Invify" };
   const { template, isAiDemo } = resolved;
 
@@ -64,19 +65,26 @@ export async function generateMetadata({
 export default async function TemplateDemoPage({
   params,
 }: {
-  params: { templateId: string };
+  params: Promise<{ templateId: string }>;
 }) {
-  const resolved = await resolveDemo(params.templateId);
+  const resolved = await resolveDemo((await params).templateId);
   if (!resolved) notFound();
   const { template, isAiDemo } = resolved;
 
+  // La demo de catálogo rueda su fecha de ejemplo al futuro para no mostrar
+  // una cuenta regresiva en ceros. La vista previa IA lleva la fecha real
+  // que escribió el cliente y no se toca.
+  const rolled = isAiDemo ? null : rollDemoConfig(template.builderConfig);
+  const config = rolled?.config ?? template.builderConfig;
+  const displayName = rolled ? rollDemoName(template.name, rolled) : template.name;
+
   return (
     <div>
-      <InvitationRenderer config={template.builderConfig} invitationId="demo" demo />
+      <InvitationRenderer config={config} invitationId="demo" demo />
 
       <DemoBar
         templateId={template.id}
-        templateName={template.name}
+        templateName={displayName}
         isAiDemo={isAiDemo}
       />
     </div>
