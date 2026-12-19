@@ -9,6 +9,8 @@ import {
   getAccountUsage,
   entitlementAllowsTemplate,
 } from "@/lib/entitlements";
+import { canUseTemplate, pendingTemplatePicks } from "@/lib/plans";
+import type { UserEntitlements } from "@/lib/types";
 import { cloneTemplateToInvitation } from "@/lib/firestore";
 import { generateUniqueSlug } from "@/lib/slug";
 import { LogHelper } from "@/lib/logging";
@@ -45,7 +47,10 @@ export async function POST(req: NextRequest) {
       { status: 402 }
     );
   }
-  if (!entitlementAllowsTemplate(usage.entitlements, templateId)) {
+  // Plantilla ya permitida, o elección pendiente de un plan comprado sin
+  // plantilla (se consume al crear; ver pendingTemplatePicks en lib/plans).
+  const yaPermitida = entitlementAllowsTemplate(usage.entitlements, templateId);
+  if (!yaPermitida && pendingTemplatePicks(usage.entitlements) <= 0) {
     return NextResponse.json(
       { error: "Tu plan no incluye esta plantilla. Mejora a Premium para todo el catálogo." },
       { status: 403 }
@@ -63,6 +68,54 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Plantilla no disponible" }, { status: 404 });
   }
   const tplName = (tplSnap.data() as any).name ?? "mi-invitacion";
+
+  // Consumir la elección pendiente en una transacción (relee entitlements
+  // para que dos creaciones simultáneas no gasten la misma elección) y dejar
+  // la plantilla elegida como permitida para reutilizarla en el cupo.
+  let eleccionConsumida = false;
+  if (!yaPermitida) {
+    const userRef = adminDb.collection("users").doc(uid);
+    try {
+      await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(userRef);
+        const ent = (snap.data() as any)?.entitlements as
+          | UserEntitlements
+          | undefined;
+        if (!ent) throw new Error("sin-plan");
+        if (canUseTemplate(ent, templateId)) return; // ya permitida: no gastar
+        const picks = pendingTemplatePicks(ent);
+        if (picks <= 0) throw new Error("sin-elecciones");
+        tx.set(
+          userRef,
+          {
+            entitlements: {
+              ...ent,
+              allowedTemplateIds: Array.from(
+                new Set([
+                  ...(Array.isArray(ent.allowedTemplateIds)
+                    ? ent.allowedTemplateIds
+                    : []),
+                  templateId,
+                ])
+              ),
+              pendingTemplatePicks: picks - 1,
+              updatedAt: Date.now(),
+            },
+          },
+          { merge: true }
+        );
+        eleccionConsumida = true;
+      });
+    } catch (err: any) {
+      if (err?.message === "sin-elecciones" || err?.message === "sin-plan") {
+        return NextResponse.json(
+          { error: "Tu plan no incluye esta plantilla. Mejora a Premium para todo el catálogo." },
+          { status: 403 }
+        );
+      }
+      throw err;
+    }
+  }
 
   const slug = await generateUniqueSlug(tplName, async (candidate) => {
     const snap = await adminDb
@@ -85,6 +138,37 @@ export async function POST(req: NextRequest) {
     await LogHelper.invitationCloned(invitationId, templateId, uid);
     return NextResponse.json({ invitationId, slug });
   } catch (err: any) {
+    // Si la clonación falló, devolver la elección consumida para que el
+    // cliente no pierda lo que pagó por un error nuestro.
+    if (eleccionConsumida) {
+      const userRef = adminDb.collection("users").doc(uid);
+      await adminDb
+        .runTransaction(async (tx) => {
+          const snap = await tx.get(userRef);
+          const ent = (snap.data() as any)?.entitlements as
+            | UserEntitlements
+            | undefined;
+          if (!ent || ent.features.allTemplates) return;
+          tx.set(
+            userRef,
+            {
+              entitlements: {
+                ...ent,
+                allowedTemplateIds: Array.isArray(ent.allowedTemplateIds)
+                  ? ent.allowedTemplateIds.filter((id) => id !== templateId)
+                  : ent.allowedTemplateIds,
+                pendingTemplatePicks:
+                  (typeof ent.pendingTemplatePicks === "number"
+                    ? ent.pendingTemplatePicks
+                    : 0) + 1,
+                updatedAt: Date.now(),
+              },
+            },
+            { merge: true }
+          );
+        })
+        .catch((e) => console.error("[create] rollback elección", e));
+    }
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

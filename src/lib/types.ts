@@ -158,6 +158,11 @@ export interface PlanEntitlements {
 export interface UserEntitlements extends PlanEntitlements {
   // Plantillas permitidas (plantillas compradas) o "all" en Premium.
   allowedTemplateIds: string[] | "all";
+  // Elecciones de plantilla pendientes: al comprar un plan SIN plantilla
+  // (Básico/Pro) se otorga una elección por invitación del cupo; al crear la
+  // invitación se consume una y la plantilla elegida pasa a allowedTemplateIds.
+  // Ausente en cuentas anteriores a este campo (ver pendingTemplatePicks).
+  pendingTemplatePicks?: number;
   // Para suscripciones (Premium): estado y vencimiento.
   subscriptionActive?: boolean;
   subscriptionExpiresAt?: number;
