@@ -228,10 +228,46 @@ function planRank(quota: number | "unlimited"): number {
 }
 
 /**
+ * Elecciones de plantilla pendientes de una cuenta.
+ *
+ * Comprar un plan sin plantilla (Básico/Pro) otorga cupo pero ninguna
+ * plantilla concreta: el cliente elige después desde su panel, una elección
+ * por invitación incluida en el cupo (Básico 1 tema, Pro hasta 5). Al crear
+ * la invitación se consume una elección y la plantilla pasa a
+ * allowedTemplateIds, así que el catálogo completo sigue siendo de Premium.
+ *
+ * Cuentas anteriores a este campo: si tienen cupo pero ninguna plantilla
+ * permitida ni elecciones registradas, es que compraron el plan sin plantilla
+ * y nunca pudieron elegir (el panel les decía "No hay plantillas disponibles
+ * para tu plan"); se les reconoce el cupo completo como elecciones para
+ * desbloquearlas sin tocar Firestore a mano. En cuanto consumen una, el campo
+ * queda escrito explícito y esta derivación deja de aplicar.
+ */
+export function pendingTemplatePicks(
+  entitlements: UserEntitlements | null | undefined
+): number {
+  if (!entitlements) return 0;
+  if (entitlements.features.allTemplates) return 0;
+  if (typeof entitlements.pendingTemplatePicks === "number") {
+    return Math.max(0, entitlements.pendingTemplatePicks);
+  }
+  const sinPlantillas =
+    Array.isArray(entitlements.allowedTemplateIds) &&
+    entitlements.allowedTemplateIds.length === 0;
+  if (sinPlantillas && typeof entitlements.quota === "number") {
+    return Math.max(0, entitlements.quota);
+  }
+  return 0;
+}
+
+/**
  * Fusiona los entitlements actuales de la cuenta con los de un nuevo plan.
  * - quota: se acumula en pagos únicos; "unlimited" gana siempre.
  * - features: unión (OR) — nunca se pierden capacidades ya compradas.
  * - allowedTemplateIds: se acumulan, salvo que el plan dé todo el catálogo.
+ * - pendingTemplatePicks: si la compra es de plan sin plantilla, se suma una
+ *   elección por invitación del cupo comprado; con plantilla elegida no se
+ *   otorgan elecciones (la plantilla ya viene en allowedTemplateIds).
  * - planId/planName: se conserva el de mayor jerarquía.
  */
 export function mergeEntitlements(params: {
@@ -282,6 +318,15 @@ export function mergeEntitlements(params: {
         }
       : {};
 
+  // Elecciones pendientes: se conservan las ya otorgadas (incluidas las
+  // derivadas de cuentas anteriores) y, si esta compra es plan sin plantilla,
+  // se suma una por invitación del cupo comprado. Con todo el catálogo
+  // (Premium) no hacen falta elecciones.
+  const picks = features.allTemplates
+    ? 0
+    : pendingTemplatePicks(current) +
+      (!templateId && typeof plan.quota === "number" ? plan.quota : 0);
+
   return {
     planId: keepCurrentPlan ? current!.planId : plan.planId,
     planName: keepCurrentPlan ? current!.planName : plan.planName,
@@ -289,12 +334,13 @@ export function mergeEntitlements(params: {
     features,
     interval: keepCurrentPlan ? current!.interval : plan.interval,
     allowedTemplateIds,
+    pendingTemplatePicks: picks,
     ...subscription,
     updatedAt: now,
   };
 }
 
-/** ¿La cuenta puede usar una plantilla? */
+/** ¿La cuenta puede usar una plantilla ya permitida? */
 export function canUseTemplate(
   entitlements: UserEntitlements | null | undefined,
   templateId: string
@@ -303,6 +349,20 @@ export function canUseTemplate(
   if (entitlements.allowedTemplateIds === "all") return true;
   if (entitlements.features.allTemplates) return true;
   return entitlements.allowedTemplateIds.includes(templateId);
+}
+
+/**
+ * ¿La cuenta puede crear una invitación con esta plantilla, ya sea porque ya
+ * la tiene permitida o porque le queda una elección pendiente por consumir?
+ */
+export function canCreateWithTemplate(
+  entitlements: UserEntitlements | null | undefined,
+  templateId: string
+): boolean {
+  return (
+    canUseTemplate(entitlements, templateId) ||
+    pendingTemplatePicks(entitlements) > 0
+  );
 }
 
 /** Etiqueta legible del cupo. */
@@ -352,6 +412,15 @@ export function replaceEntitlements(params: {
     features: { ...plan.features },
     interval: plan.interval,
     allowedTemplateIds,
+    // Las elecciones pendientes son un pago anterior, como las plantillas ya
+    // compradas: se conservan. Si la cuenta no tenía ninguna registrada y
+    // queda sin plantillas permitidas, pendingTemplatePicks deriva las del
+    // cupo para que tampoco quede atorada tras un cambio de plan en admin.
+    ...(plan.features.allTemplates
+      ? { pendingTemplatePicks: 0 }
+      : typeof current?.pendingTemplatePicks === "number"
+        ? { pendingTemplatePicks: Math.max(0, current.pendingTemplatePicks) }
+        : {}),
     ...(plan.interval !== "one_time" || current?.subscriptionActive
       ? {
           subscriptionActive: true,

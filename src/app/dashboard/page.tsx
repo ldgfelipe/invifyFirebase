@@ -17,7 +17,11 @@ import {
 } from "firebase/firestore";
 import type { Invitation, Order, Template, UserEntitlements } from "@/lib/types";
 import { isInvitationActive } from "@/lib/invitationValidity";
-import { formatQuota, getInvitationFeatures } from "@/lib/plans";
+import {
+  formatQuota,
+  getInvitationFeatures,
+  pendingTemplatePicks,
+} from "@/lib/plans";
 import { ShareMenu } from "@/components/invitation/ShareMenu";
 import { cn } from "@/lib/cn";
 
@@ -127,6 +131,11 @@ export default function MyInvitationsPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No se pudo crear");
+      // Refrescar entitlements: crear pudo consumir una elección de plantilla.
+      const userSnap = await getDoc(doc(db, "users", user.uid));
+      setEntitlements(
+        (userSnap.data()?.entitlements as UserEntitlements | undefined) ?? null
+      );
       // onSnapshot actualizará la lista automáticamente (realtime)
       alert("¡Invitación creada! Aparecerá en tu lista en segundos.");
     } catch (err: any) {
@@ -221,6 +230,11 @@ export default function MyInvitationsPage() {
           entitlements.allowedTemplateIds.includes(t.id)
       )
     : [];
+  // Plan comprado sin plantilla: le quedan elecciones pendientes y puede
+  // elegir del catálogo; al crear se consume una elección (ver lib/plans).
+  const picks = pendingTemplatePicks(entitlements);
+  const selectableTemplates =
+    picks > 0 ? templates : allowedTemplates;
 
   return (
     <div>
@@ -259,14 +273,16 @@ export default function MyInvitationsPage() {
       </div>
 
       {/* Crear invitación consumiendo cupo del plan */}
-      {entitlements && canCreateMore && allowedTemplates.length > 0 && (
+      {entitlements && canCreateMore && selectableTemplates.length > 0 && (
         <div className="card p-5 mb-8">
           <h3 className="font-serif text-lg text-ink mb-1">Crear invitación</h3>
           <p className="text-xs text-ink/50 mb-4">
-            Usa una de tus invitaciones incluidas en el plan.
+            {picks > 0
+              ? `Elige la plantilla de tu invitación: tu plan incluye ${picks} elección${picks === 1 ? "" : "es"} de plantilla.`
+              : "Usa una de tus invitaciones incluidas en el plan."}
           </p>
           <div className="flex flex-wrap gap-2">
-            {allowedTemplates.map((t) => (
+            {selectableTemplates.map((t) => (
               <button
                 key={t.id}
                 onClick={() => createInvitation(t.id)}
@@ -280,7 +296,7 @@ export default function MyInvitationsPage() {
         </div>
       )}
 
-      {entitlements && canCreateMore && allowedTemplates.length === 0 && (
+      {entitlements && canCreateMore && selectableTemplates.length === 0 && (
         <div className="card p-5 mb-8 text-sm text-ink/60">
           No hay plantillas disponibles para tu plan.{" "}
           <Link href="/templates" className="text-gold-500 hover:underline">
