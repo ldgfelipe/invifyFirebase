@@ -85,7 +85,17 @@ export default function TerminosPage() {
           para buscar una solución.
         </p>
 
-        <h3 className="font-serif text-lg text-ink">8. Cambios</h3>
+        <h3 className="font-serif text-lg text-ink">8. Publicidad</h3>
+        <p>
+          El sitio puede mostrar al pie de sus páginas, incluidas las
+          invitaciones públicas, anuncios de terceros identificados con la
+          etiqueta &quot;Publicidad&quot;. Esos anuncios son responsabilidad de
+          cada anunciante; mostrarlos no significa que Invify los respalde. Al
+          hacer clic en un anuncio sales de Invify y aplican los términos y el
+          aviso de privacidad del sitio de destino.
+        </p>
+
+        <h3 className="font-serif text-lg text-ink">9. Cambios</h3>
         <p>
           Podemos actualizar estos términos y publicaremos la versión vigente
           en esta misma URL.
