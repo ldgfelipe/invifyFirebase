@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/lib/i18n/provider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { AdBanner } from "@/components/layout/AdBanner";
 import { MarketingHead, MarketingBody } from "@/components/MarketingScripts";
 import { getPublishedPagesCached } from "@/lib/pages";
 import { SITE_URL, organizationJsonLd } from "@/lib/seo";
@@ -89,6 +90,8 @@ export default async function RootLayout({
             <SiteHeader />
             <main className="flex-1">{children}</main>
             <SiteFooter pages={pages} />
+            {/* Anuncios al final de todo el sitio, incluidas invitaciones */}
+            <AdBanner />
           </LanguageProvider>
         </AuthProvider>
         <MarketingBody />
